@@ -1465,8 +1465,6 @@ void remove_old_dependencies(int row, int col)
 
         if (grid[parent_row][parent_col] != NULL)
         {
-            // Remove (parent_row, parent_col) → (row, col) dependency
-            // printf("DEBUG: Removing edge from [%d, %d] → [%d, %d]\n", parent_row + 1, parent_col + 1, row + 1, col + 1); // DEBUG STATEMENT
             Cell *parent = grid[parent_row][parent_col];
 
             int new_count = 0;
@@ -1479,7 +1477,15 @@ void remove_old_dependencies(int row, int col)
                     new_count++;
                 }
             }
+
             parent->adj_count = new_count;
+
+            // 🚀 Reduce memory if adj_list is using too much space
+            if (parent->adj_count < parent->adj_capacity / 4 && parent->adj_capacity > 2)
+            {
+                parent->adj_capacity /= 2;
+                parent->adj_list = realloc(parent->adj_list, parent->adj_capacity * sizeof(int *));
+            }
         }
     }
 
@@ -1487,7 +1493,9 @@ void remove_old_dependencies(int row, int col)
     free(grid[row][col]->rev_adj_list);
     grid[row][col]->rev_adj_list = NULL;
     grid[row][col]->rev_adj_count = 0;
+    grid[row][col]->rev_adj_capacity = 2; // Reset capacity to a small default value
 }
+
 
 void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
