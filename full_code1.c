@@ -107,7 +107,7 @@ void free_queue(ArrayQueue *queue)
 typedef struct
 {
     int value;
-    char *formula;
+    char formula[25];
     bool is_formula;
     int **adj_list; // Dependent cells (who depends on me)
     int adj_count;
@@ -271,7 +271,7 @@ void initialize_grid()
 
             // Initialize cell values
             grid[i][j]->value = 0;
-            grid[i][j]->formula = NULL; // Empty formula
+            grid[i][j]->formula[0] = '\0'; // Empty formula
             grid[i][j]->is_formula = false;
             grid[i][j]->adj_list = NULL;
             grid[i][j]->adj_count = 0;
@@ -748,8 +748,7 @@ int evaluate_formula(int row, int col)
 
 void handle_command(const char *command)
 {
-    char cell_ref[10];
-    char* value_or_formula = NULL;
+    char cell_ref[10],value_or_formula[25];
     int row, col;
     char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
@@ -870,7 +869,7 @@ void handle_command(const char *command)
     }
     else if (strchr(command, '=') != NULL)
     {
-        value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
+        // value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
         if (sscanf(command, "%[^=]=%s", cell_ref, value_or_formula) == 2)
         {
             int row, col;
