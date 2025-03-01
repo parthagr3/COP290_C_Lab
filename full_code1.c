@@ -24,13 +24,14 @@ typedef struct
     int capacity; // Maximum capacity of the queue
 } ArrayQueue;
 
-// Function to create a queue
-ArrayQueue *create_queue(int capacity)
+// Function to create a queue with initial capacity 2
+ArrayQueue *create_queue()
 {
     ArrayQueue *queue = (ArrayQueue *)malloc(sizeof(ArrayQueue));
-    queue->data = (int **)malloc(capacity * sizeof(int *));
-
-    for (int i = 0; i < capacity; i++)
+    queue->capacity = 2;  // Start with small capacity
+    queue->data = (int **)malloc(queue->capacity * sizeof(int *));
+    
+    for (int i = 0; i < queue->capacity; i++)
     {
         queue->data[i] = (int *)malloc(2 * sizeof(int)); // Store (row, col)
     }
@@ -38,7 +39,6 @@ ArrayQueue *create_queue(int capacity)
     queue->size = 0;
     queue->front = 0;
     queue->rear = 0;
-    queue->capacity = capacity;
     return queue;
 }
 
@@ -48,24 +48,31 @@ bool is_empty(ArrayQueue *queue)
     return queue->size == 0;
 }
 
-// Function to check if queue is full
-bool is_full(ArrayQueue *queue)
+// Function to resize queue dynamically
+void resize_queue(ArrayQueue *queue)
 {
-    return queue->size == queue->capacity;
+    int new_capacity = queue->capacity * 2;
+    queue->data = (int **)realloc(queue->data, new_capacity * sizeof(int *));
+    
+    for (int i = queue->capacity; i < new_capacity; i++)
+    {
+        queue->data[i] = (int *)malloc(2 * sizeof(int));
+    }
+    
+    queue->capacity = new_capacity;
 }
 
-// Function to enqueue an element (row, col)
+// Function to enqueue an element (row, col) with dynamic resizing
 void enqueue(ArrayQueue *queue, int row, int col)
 {
-    if (is_full(queue))
+    if (queue->rear == queue->capacity) 
     {
-        printf("Queue is full!\n");
-        exit(EXIT_FAILURE);
+        resize_queue(queue);  // Double size if needed
     }
 
     queue->data[queue->rear][0] = row;
     queue->data[queue->rear][1] = col;
-    queue->rear = (queue->rear + 1) % queue->capacity;
+    queue->rear++;
     queue->size++;
 }
 
@@ -80,7 +87,7 @@ void dequeue(ArrayQueue *queue, int *row, int *col)
 
     *row = queue->data[queue->front][0];
     *col = queue->data[queue->front][1];
-    queue->front = (queue->front + 1) % queue->capacity;
+    queue->front++;
     queue->size--;
 }
 
@@ -94,6 +101,7 @@ void free_queue(ArrayQueue *queue)
     free(queue->data);
     free(queue);
 }
+
 
 //----------------------------queue struct ends--------------------------------
 
@@ -1242,7 +1250,7 @@ int stddev_range(const char *range)
 void bfs(int start_row, int start_col)
 {
     // Step 1: Allocate dynamic memory for affected cells
-    ArrayQueue *queue = create_queue(rows * cols);
+    ArrayQueue *queue = create_queue();
 
     // Allocate visited array dynamically to prevent stack overflow
     int *visited = calloc(rows * cols, sizeof(int));
@@ -1319,7 +1327,7 @@ void compute_in_degree(int start_row, int start_col)
     // Step 1: Initialize BFS structures
     // printf("Computing subgraph in_degree...\n"); // DEBUG STATEMENT
     bfs(start_row, start_col);
-    ArrayQueue *queue = create_queue(rows * cols);
+    ArrayQueue *queue = create_queue();
 
     // Allocate visited array dynamically to prevent stack overflow
     int *visited = calloc(rows * cols, sizeof(int));
@@ -1382,7 +1390,7 @@ void recalculate_with_toposort(int start_row, int start_col)
     // bfs(start_row, start_col);
     compute_in_degree(start_row, start_col);
     // Step 2: Initialize queue and track processed nodes
-    ArrayQueue *queue = create_queue(rows * cols);
+    ArrayQueue *queue = create_queue();
 
     // Step 3: Start with Only `start_row, start_col`
     enqueue(queue, start_row, start_col);
@@ -1504,7 +1512,7 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
 
     Cell *from_cell = grid[from_row][from_col];
 
-    // 🚀 Allocate or expand adjacency list using exponential growth
+    // Allocate or expand adjacency list using exponential growth
     if (from_cell->adj_count == 0) {
         from_cell->adj_list = malloc(2 * sizeof(int *)); // Initial allocation (size 2)
         from_cell->adj_capacity = 2;
