@@ -13,7 +13,6 @@
 #define VISIBLE_COLS 10
 float sleep_time = 0;
 
-
 // queue struct------------------------------------------------------------------
 
 typedef struct
@@ -127,8 +126,8 @@ int max_row_allocated = 0, max_col_allocated = 0; // Maximum allocated rows and 
 
 void initialize_grid();
 void display_grid();
-void allocate_row(int row);
-void allocate_col(int col);
+// void allocate_row(int row);
+// void allocate_col(int col);
 void handle_command(const char *command);
 void set_cell_value(int row, int col, int value);
 void set_cell_formula(int row, int col, const char *formula);
@@ -232,113 +231,139 @@ int main(int argc, char *argv[])
 
 void initialize_grid()
 {
-    grid = (Cell ***)calloc(VISIBLE_ROWS, sizeof(Cell **));
+    // Allocate memory for row pointers
+    grid = (Cell ***)malloc(MAX_ROWS * sizeof(Cell **));
     if (!grid)
     {
         printf("Memory allocation failed for grid rows. Exiting.\n");
         exit(1);
     }
 
-    for (int i = 0; i < VISIBLE_ROWS; i++)
+    // Allocate memory for each row and its column pointers
+    for (int i = 0; i < MAX_ROWS; i++)
     {
-        grid[i] = (Cell **)calloc(VISIBLE_COLS, sizeof(Cell *));
-        max_row_allocated = i;
+        grid[i] = (Cell **)malloc(MAX_COLS * sizeof(Cell *));
         if (!grid[i])
         {
             printf("Memory allocation failed for row %d. Exiting.\n", i);
             exit(1);
         }
-    }
-    max_col_allocated = VISIBLE_COLS - 1;
-}
 
-void allocate_row(int row)
-{
-    // If the requested row index exceeds max allocated rows, grow exponentially
-    if (row >= max_row_allocated)
-    {
-        int new_size = max_row_allocated == 0 ? 1 : max_row_allocated * 2;
-        while (new_size <= row)
+        // Allocate memory for each cell in the row
+        for (int j = 0; j < MAX_COLS; j++)
         {
-            new_size *= 2; // Ensure the new size is at least row + 1
-        }
-
-        // Reallocate the grid with the new size
-        grid = (Cell ***)realloc(grid, new_size * sizeof(Cell **));
-        if (!grid)
-        {
-            printf("Memory allocation failed while expanding rows. Exiting.\n");
-            exit(1);
-        }
-
-        // Initialize new row pointers to NULL
-        for (int i = max_row_allocated + 1; i < new_size; i++)
-        {
-            grid[i] = NULL;
-        }
-
-        max_row_allocated = new_size - 1;
-    }
-
-    // Ensure the row is allocated
-    if (grid[row] == NULL)
-    {
-        grid[row] = (Cell **)calloc(max_col_allocated + 1, sizeof(Cell *));
-        if (!grid[row])
-        {
-            printf("Memory allocation failed for row %d. Exiting.\n", row);
-            exit(1);
-        }
-    }
-}
-
-void allocate_col(int col)
-{
-    if (col >= max_col_allocated)
-    {
-        int new_size = max_col_allocated == 0 ? 1 : max_col_allocated * 2;
-        while (new_size <= col)
-        {
-            new_size *= 2; // Ensure the new size is at least col + 1
-        }
-
-        for (int i = 0; i <= max_row_allocated; i++)
-        {
-            if (grid[i] == NULL)
+            grid[i][j] = (Cell *)malloc(sizeof(Cell));
+            if (!grid[i][j])
             {
-                grid[i] = (Cell **)calloc(new_size, sizeof(Cell *));
-            }
-            else
-            {
-                grid[i] = (Cell **)realloc(grid[i], new_size * sizeof(Cell *));
-            }
-
-            if (!grid[i])
-            {
-                printf("Memory allocation failed while expanding columns. Exiting.\n");
+                printf("Memory allocation failed for cell (%d, %d). Exiting.\n", i, j);
                 exit(1);
             }
 
-            for (int j = max_col_allocated + 1; j < new_size; j++)
-            {
-                grid[i][j] = NULL;
-            }
+            // Initialize cell values
+            grid[i][j]->value = 0;
+            grid[i][j]->formula[0] = '\0'; // Empty formula
+            grid[i][j]->is_formula = 0;
+            grid[i][j]->adj_list = NULL;
+            grid[i][j]->adj_count = 0;
+            grid[i][j]->rev_adj_list = NULL;
+            grid[i][j]->rev_adj_count = 0;
+            grid[i][j]->is_error = 0;
+            grid[i][j]->in_degree = 0;
         }
-
-        max_col_allocated = new_size - 1;
     }
+
+    max_row_allocated = MAX_ROWS - 1;
+    max_col_allocated = MAX_COLS - 1;
 }
+
+
+// void allocate_row(int row)
+// {
+//     // If the requested row index exceeds max allocated rows, grow exponentially
+//     if (row >= max_row_allocated)
+//     {
+//         int new_size = max_row_allocated == 0 ? 1 : max_row_allocated * 2;
+//         while (new_size <= row)
+//         {
+//             new_size *= 2; // Ensure the new size is at least row + 1
+//         }
+
+//         // Reallocate the grid with the new size
+//         grid = (Cell ***)realloc(grid, new_size * sizeof(Cell **));
+//         if (!grid)
+//         {
+//             printf("Memory allocation failed while expanding rows. Exiting.\n");
+//             exit(1);
+//         }
+
+//         // Initialize new row pointers to NULL
+//         for (int i = max_row_allocated + 1; i < new_size; i++)
+//         {
+//             grid[i] = NULL;
+//         }
+
+//         max_row_allocated = new_size - 1;
+//     }
+
+//     // Ensure the row is allocated
+//     if (grid[row] == NULL)
+//     {
+//         grid[row] = (Cell **)calloc(max_col_allocated + 1, sizeof(Cell *));
+//         if (!grid[row])
+//         {
+//             printf("Memory allocation failed for row %d. Exiting.\n", row);
+//             exit(1);
+//         }
+//     }
+// }
+
+// void allocate_col(int col)
+// {
+//     if (col >= max_col_allocated)
+//     {
+//         int new_size = max_col_allocated == 0 ? 1 : max_col_allocated * 2;
+//         while (new_size <= col)
+//         {
+//             new_size *= 2; // Ensure the new size is at least col + 1
+//         }
+
+//         for (int i = 0; i <= max_row_allocated; i++)
+//         {
+//             if (grid[i] == NULL)
+//             {
+//                 grid[i] = (Cell **)calloc(new_size, sizeof(Cell *));
+//             }
+//             else
+//             {
+//                 grid[i] = (Cell **)realloc(grid[i], new_size * sizeof(Cell *));
+//             }
+
+//             if (!grid[i])
+//             {
+//                 printf("Memory allocation failed while expanding columns. Exiting.\n");
+//                 exit(1);
+//             }
+
+//             for (int j = max_col_allocated + 1; j < new_size; j++)
+//             {
+//                 grid[i][j] = NULL;
+//             }
+//         }
+
+//         max_col_allocated = new_size - 1;
+//     }
+// }
 
 void set_cell_value(int row, int col, int value)
 {
     // printf("in set_value\n"); // DEBUG STATEMENT
-    allocate_row(row);
-    allocate_col(col);
+    // allocate_row(row);
+    // allocate_col(col);
 
-    if (grid[row][col] == NULL)
-    {
-        grid[row][col] = calloc(1, sizeof(Cell));
-    }
+    // if (grid[row][col] == NULL)
+    // {
+    //     grid[row][col] = calloc(1, sizeof(Cell));
+    // }
 
     // If the cell previously had a formula, remove dependencies
     if (grid[row][col]->is_formula)
@@ -361,13 +386,13 @@ void set_cell_value(int row, int col, int value)
 void set_cell_formula(int row, int col, const char *formula)
 {
     // printf("in set cell formula\n"); // DEBUG STATEMENT
-    allocate_row(row);
-    allocate_col(col);
+    // allocate_row(row);
+    // allocate_col(col);
 
-    if (grid[row][col] == NULL)
-    {
-        grid[row][col] = calloc(1, sizeof(Cell));
-    }
+    // if (grid[row][col] == NULL)
+    // {
+    //     grid[row][col] = calloc(1, sizeof(Cell));
+    // }
     grid[row][col]->is_error = 0;
     // Step 1: Store old formula before modifying it
     char old_formula[100];
@@ -415,12 +440,12 @@ void set_cell_formula(int row, int col, const char *formula)
             for (int j = start_col; j <= end_col; j++)
 
             {
-                allocate_row(i);
-                allocate_col(j);
-                if (grid[i][j] == NULL)
-                {
-                    grid[i][j] = calloc(1, sizeof(Cell));
-                }
+                // allocate_row(i);
+                // allocate_col(j);
+                // if (grid[i][j] == NULL)
+                // {
+                //     grid[i][j] = calloc(1, sizeof(Cell));
+                // }
                 add_dependency(i, j, row, col);
                 add_reverse_dependency(row, col, i, j);
             }
@@ -447,12 +472,12 @@ void set_cell_formula(int row, int col, const char *formula)
             invalid = 1;
             return;
         }
-        allocate_row(ref_row);
-        allocate_col(ref_col);
-        if (grid[ref_row][ref_col] == NULL)
-        {
-            grid[ref_row][ref_col] = calloc(1, sizeof(Cell));
-        }
+        // allocate_row(ref_row);
+        // allocate_col(ref_col);
+        // if (grid[ref_row][ref_col] == NULL)
+        // {
+        //     grid[ref_row][ref_col] = calloc(1, sizeof(Cell));
+        // }
         remove_old_dependencies(row, col);
         add_dependency(ref_row, ref_col, row, col);
     }
@@ -493,27 +518,27 @@ void set_cell_formula(int row, int col, const char *formula)
         printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
     }
     int has_error = 0;
-        if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
+    if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
+    {
+        for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
         {
-            for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
-            {
-                int parent_row = grid[row][col]->rev_adj_list[k][0];
-                int parent_col = grid[row][col]->rev_adj_list[k][1];
+            int parent_row = grid[row][col]->rev_adj_list[k][0];
+            int parent_col = grid[row][col]->rev_adj_list[k][1];
 
-                if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
-                {
-                    has_error = 1;
-                    break;
-                }
+            if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
+            {
+                has_error = 1;
+                break;
             }
         }
+    }
 
-        // Step 6: Update value or mark as "ERR"
-        if (has_error)
-        {
-            // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
-            grid[row][col]->is_error = 1;
-        }
+    // Step 6: Update value or mark as "ERR"
+    if (has_error)
+    {
+        // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
+        grid[row][col]->is_error = 1;
+    }
 
     // Step 7: Trigger recalculation if the formula has dependencies
     if (grid[row][col]->adj_count > 0)
@@ -741,10 +766,10 @@ void handle_command(const char *command)
         if (view_row + VISIBLE_ROWS < rows)
         {
             view_row += VISIBLE_ROWS;
-            for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
-            {
-                allocate_row(i);
-            }
+            // for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
+            // {
+            //     allocate_row(i);
+            // }
         }
         else
         {
@@ -769,10 +794,10 @@ void handle_command(const char *command)
         if (view_col + VISIBLE_COLS < cols)
         {
             view_col += VISIBLE_COLS;
-            for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
-            {
-                allocate_col(i);
-            }
+            // for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
+            // {
+            //     allocate_col(i);
+            // }
         }
         else
         {
@@ -802,10 +827,10 @@ void handle_command(const char *command)
             view_col = col;
             if (view_row < rows)
             {
-                for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
-                {
-                    allocate_row(i);
-                }
+                // for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
+                // {
+                //     allocate_row(i);
+                // }
             }
             else
             {
@@ -813,10 +838,10 @@ void handle_command(const char *command)
             }
             if (view_col < cols)
             {
-                for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
-                {
-                    allocate_col(i);
-                }
+                // for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
+                // {
+                //     allocate_col(i);
+                // }
             }
             else
             {
@@ -1074,8 +1099,8 @@ void compute_range_values(int start_row, int start_col, int end_row, int end_col
         for (int j = start_col; j <= end_col; j++)
         {
             // printf("mkc");// DEBUG STATEMENT
-            allocate_row(i);
-            allocate_col(j);
+            // allocate_row(i);
+            // allocate_col(j);
 
             int cell_value = 0;
             if (grid[i][j] == NULL)
@@ -1190,8 +1215,8 @@ int stddev_range(const char *range)
     {
         for (int j = start_col; j <= end_col; j++)
         {
-            allocate_row(i);
-            allocate_col(j);
+            // allocate_row(i);
+            // allocate_col(j);
 
             int cell_value = 0;
             if (grid[i][j] == NULL)
@@ -1462,14 +1487,23 @@ void remove_old_dependencies(int row, int col)
 
 void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
-    allocate_row(from_row);
-    allocate_col(from_col);
+    // allocate_row(from_row);
+    // allocate_col(from_col);
 
     Cell *from_cell = grid[from_row][from_col];
 
-    // Expand adjacency list
-    from_cell->adj_list = realloc(from_cell->adj_list, (from_cell->adj_count + 1) * sizeof(int *));
-    from_cell->adj_list[from_cell->adj_count] = calloc(2, sizeof(int));
+    // 🚀 Allocate or expand adjacency list using exponential growth
+    if (from_cell->adj_count == 0) {
+        from_cell->adj_list = malloc(2 * sizeof(int *)); // Initial allocation (size 2)
+        from_cell->adj_capacity = 2;
+    } 
+    else if (from_cell->adj_count >= from_cell->adj_capacity) {
+        from_cell->adj_capacity *= 2; // Double the capacity
+        from_cell->adj_list = realloc(from_cell->adj_list, from_cell->adj_capacity * sizeof(int *));
+    }
+
+    // Allocate memory for new dependency
+    from_cell->adj_list[from_cell->adj_count] = malloc(2 * sizeof(int));
     from_cell->adj_list[from_cell->adj_count][0] = to_row;
     from_cell->adj_list[from_cell->adj_count][1] = to_col;
     from_cell->adj_count++;
@@ -1479,8 +1513,8 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
 
 void add_reverse_dependency(int child_row, int child_col, int parent_row, int parent_col)
 {
-    allocate_row(child_row);
-    allocate_col(child_col);
+    // allocate_row(child_row);
+    // allocate_col(child_col);
 
     Cell *child_cell = grid[child_row][child_col];
 
@@ -1516,12 +1550,12 @@ void update_dependencies(int row, int col, const char *formula)
     {
         if (parse_cell_reference(token, &ref_row, &ref_col))
         {
-            allocate_row(ref_row);
-            allocate_col(ref_col);
-            if (grid[ref_row][ref_col] == NULL)
-            {
-                grid[ref_row][ref_col] = calloc(1, sizeof(Cell));
-            }
+            // allocate_row(ref_row);
+            // allocate_col(ref_col);
+            // if (grid[ref_row][ref_col] == NULL)
+            // {
+            //     grid[ref_row][ref_col] = calloc(1, sizeof(Cell));
+            // }
             add_dependency(ref_row, ref_col, row, col);         // Adds to adj_list
             add_reverse_dependency(row, col, ref_row, ref_col); // Adds to rev_adj_list
         }
