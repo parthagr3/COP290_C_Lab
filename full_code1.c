@@ -108,6 +108,8 @@ typedef struct
     int **rev_adj_list; // Parent cells (who I depend on)
     int rev_adj_count;
     int in_degree; // Needed for Topological Sort
+    int adj_capacity;
+    int rev_adj_capacity;
 } Cell;
 int REF_ROW = 0;
 int REF_COL = 0;
@@ -269,6 +271,8 @@ void initialize_grid()
             grid[i][j]->rev_adj_count = 0;
             grid[i][j]->is_error = 0;
             grid[i][j]->in_degree = 0;
+            grid[i][j]->adj_capacity = 0;
+            grid[i][j]->rev_adj_capacity=0;
         }
     }
 
@@ -1513,18 +1517,25 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
 
 void add_reverse_dependency(int child_row, int child_col, int parent_row, int parent_col)
 {
-    // allocate_row(child_row);
-    // allocate_col(child_col);
-
     Cell *child_cell = grid[child_row][child_col];
 
-    // Expand reverse adjacency list
-    child_cell->rev_adj_list = realloc(child_cell->rev_adj_list, (child_cell->rev_adj_count + 1) * sizeof(int *));
-    child_cell->rev_adj_list[child_cell->rev_adj_count] = calloc(2, sizeof(int));
+    // Allocate or expand reverse adjacency list using exponential growth
+    if (child_cell->rev_adj_count == 0) {
+        child_cell->rev_adj_list = malloc(2 * sizeof(int *)); // Initial allocation (size 2)
+        child_cell->rev_adj_capacity = 2;
+    } 
+    else if (child_cell->rev_adj_count >= child_cell->rev_adj_capacity) {
+        child_cell->rev_adj_capacity *= 2; // Double the capacity
+        child_cell->rev_adj_list = realloc(child_cell->rev_adj_list, child_cell->rev_adj_capacity * sizeof(int *));
+    }
+
+    // Allocate memory for new reverse dependency
+    child_cell->rev_adj_list[child_cell->rev_adj_count] = malloc(2 * sizeof(int));
     child_cell->rev_adj_list[child_cell->rev_adj_count][0] = parent_row;
     child_cell->rev_adj_list[child_cell->rev_adj_count][1] = parent_col;
     child_cell->rev_adj_count++;
 }
+
 
 void update_dependencies(int row, int col, const char *formula)
 {
