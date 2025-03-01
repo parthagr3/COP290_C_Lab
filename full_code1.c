@@ -107,7 +107,7 @@ void free_queue(ArrayQueue *queue)
 typedef struct
 {
     int value;
-    char formula[25];
+    char* formula;
     bool is_formula;
     int **adj_list; // Dependent cells (who depends on me)
     int adj_count;
@@ -271,7 +271,7 @@ void initialize_grid()
 
             // Initialize cell values
             grid[i][j]->value = 0;
-            grid[i][j]->formula[0] = '\0'; // Empty formula
+            grid[i][j]->formula = NULL; // Empty formula
             grid[i][j]->is_formula = false;
             grid[i][j]->adj_list = NULL;
             grid[i][j]->adj_count = 0;
@@ -382,7 +382,7 @@ void set_cell_value(int row, int col, int value)
         remove_old_dependencies(row, col);
         grid[row][col]->is_formula = false;
     }
-    grid[row][col]->formula[0] = '\0';
+    grid[row][col]->formula=NULL;
     // Assign the new value
     grid[row][col]->value = value;
     grid[row][col]->is_error = false;
@@ -404,47 +404,56 @@ void set_cell_formula(int row, int col, const char *formula)
     // {
     //     grid[row][col] = calloc(1, sizeof(Cell));
     // }
+    // printf("%s\n",formula);
     grid[row][col]->is_error = false;
     // Step 1: Store old formula before modifying it
-    char old_formula[100];
-    strncpy(old_formula, grid[row][col]->formula, sizeof(old_formula) - 1);
-    old_formula[sizeof(old_formula) - 1] = '\0';
+    char old_formula[1];
+    old_formula[0]='\0';
+    if (grid[row][col]->formula!=NULL){
+    
+    char old_formula[strlen(grid[row][col]->formula) + 1];
 
-    char function[10], range[20];
+    strcpy(old_formula, grid[row][col]->formula);
+    old_formula[sizeof(old_formula) - 1] = '\0';}
+
+    char function[6], range[14];
     bool old_is_formula = grid[row][col]->is_formula;
 
     // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
         sscanf(formula, "%[^()](%[^)])", function, range) == 2)
-    {
+        
+    { printf("%s\n",function);
+        printf("%s\n",range);
         int start_row, start_col, end_row, end_col;
         if (!(strcmp(function, "MIN") == 0 || strcmp(function, "MAX") == 0 ||
               strcmp(function, "SUM") == 0 || strcmp(function, "STDEV") == 0 ||
               strcmp(function, "AVG") == 0))
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return;
         }
         if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid_range = 1;
             return;
         }
         if (start_row >= rows || start_col >= cols || end_row >= rows || end_col >= cols)
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid_range = 1;
             return;
         }
-        if (strncmp)
+        
             // Remove old dependencies before adding new ones
-            remove_old_dependencies(row, col);
-
+        remove_old_dependencies(row, col);
+        printf("start row is %d\n",start_row);
+        printf("end row is %d\n",end_row);
         // Add edges from all range cells to the given cell
         for (int i = start_row; i <= end_row; i++)
         {
@@ -464,22 +473,22 @@ void set_cell_formula(int row, int col, const char *formula)
     }
     else if (strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')
     {
-        char sleep_param[20];
+        char sleep_param[7];
         strncpy(sleep_param, formula + 6, strlen(formula) - 7);
         sleep_param[strlen(formula) - 7] = '\0';
 
         int ref_row, ref_col;
         if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return;
         }
         if (ref_row >= rows || ref_col >= cols)
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return;
         }
@@ -520,8 +529,13 @@ void set_cell_formula(int row, int col, const char *formula)
     }
 
     // Step 5: Store new formula only after confirming no cycle
-    strncpy(grid[row][col]->formula, formula, sizeof(grid[row][col]->formula) - 1);
-    grid[row][col]->formula[sizeof(grid[row][col]->formula) - 1] = '\0';
+    // printf("formula is %s\n",formula);
+    // printf("%ld\n",strlen(formula));
+    grid[row][col]->formula = (char *)malloc((strlen(formula) + 1)*sizeof(char));
+    strcpy(grid[row][col]->formula, formula);
+    // grid[row][col]->formula[sizeof(grid[row][col]->formula) - 1] = '\0';
+    // printf("%ld\n",strlen(grid[row][col]->formula));
+    // printf("%s\n",grid[row][col]->formula);
     grid[row][col]->is_formula = true;
 
     // Step 6: Evaluate the formula and check for "ERR"
@@ -567,11 +581,11 @@ int evaluate_formula(int row, int col)
         return (grid[row][col] != NULL) ? grid[row][col]->value : 0; // Return direct value
     }
 
-    char formula_copy[100];
+    char formula_copy[25];
     strncpy(formula_copy, grid[row][col]->formula, sizeof(formula_copy) - 1);
     formula_copy[sizeof(formula_copy) - 1] = '\0'; // Ensure null-termination
 
-    char function[10], range[20];
+    char function[6], range[14];
 
     if ((!(strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')) && sscanf(formula_copy, "%[^()](%[^)])", function, range) == 2)
     {
@@ -618,21 +632,21 @@ int evaluate_formula(int row, int col)
     }
     else if (strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')
     {
-        char sleep_param[20]; // Buffer to hold the parameter inside SLEEP()
+        char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
         strncpy(sleep_param, formula_copy + 6, strlen(formula_copy) - 7);
         sleep_param[strlen(formula_copy) - 7] = '\0'; // Null-terminate the extracted value
         int ref_row, ref_col;
         if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return 0;
         }
         if (ref_row >= rows || ref_col >= cols)
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return 0;
         }
@@ -748,9 +762,9 @@ int evaluate_formula(int row, int col)
 
 void handle_command(const char *command)
 {
-    char cell_ref[10], value_or_formula[100];
+    char cell_ref[10],value_or_formula[25];
     int row, col;
-    char operation[10], range[20], function[10];
+    char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
     {
         flag = 1;
@@ -869,6 +883,7 @@ void handle_command(const char *command)
     }
     else if (strchr(command, '=') != NULL)
     {
+        // value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
         if (sscanf(command, "%[^=]=%s", cell_ref, value_or_formula) == 2)
         {
             int row, col;
@@ -888,7 +903,7 @@ void handle_command(const char *command)
             }
             if (strncmp(value_or_formula, "SLEEP(", 6) == 0 && value_or_formula[strlen(value_or_formula) - 1] == ')')
             {
-                char sleep_param[20]; // Buffer to hold the parameter inside SLEEP()
+                char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
                 strncpy(sleep_param, value_or_formula + 6, strlen(value_or_formula) - 7);
                 sleep_param[strlen(value_or_formula) - 7] = '\0';     // Null-terminate the extracted value
                 if (isdigit(sleep_param[0]) || sleep_param[0] == '-') // Direct number case
@@ -1076,7 +1091,7 @@ void free_grid()
 
 int parse_range(const char *range, int *start_row, int *start_col, int *end_row, int *end_col)
 {
-    char cell1[10], cell2[10];
+    char cell1[7], cell2[7];
 
     // Split the range into two cell references (e.g., "A1:D10" → "A1" and "D10")
     if (sscanf(range, "%[^:]:%s", cell1, cell2) != 2)
