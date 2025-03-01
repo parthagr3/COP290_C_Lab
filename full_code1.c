@@ -24,13 +24,14 @@ typedef struct
     int capacity; // Maximum capacity of the queue
 } ArrayQueue;
 
-// Function to create a queue
-ArrayQueue *create_queue(int capacity)
+// Function to create a queue with initial capacity 2
+ArrayQueue *create_queue()
 {
     ArrayQueue *queue = (ArrayQueue *)malloc(sizeof(ArrayQueue));
-    queue->data = (int **)malloc(capacity * sizeof(int *));
+    queue->capacity = 2; // Start with small capacity
+    queue->data = (int **)malloc(queue->capacity * sizeof(int *));
 
-    for (int i = 0; i < capacity; i++)
+    for (int i = 0; i < queue->capacity; i++)
     {
         queue->data[i] = (int *)malloc(2 * sizeof(int)); // Store (row, col)
     }
@@ -38,7 +39,6 @@ ArrayQueue *create_queue(int capacity)
     queue->size = 0;
     queue->front = 0;
     queue->rear = 0;
-    queue->capacity = capacity;
     return queue;
 }
 
@@ -48,24 +48,31 @@ bool is_empty(ArrayQueue *queue)
     return queue->size == 0;
 }
 
-// Function to check if queue is full
-bool is_full(ArrayQueue *queue)
+// Function to resize queue dynamically
+void resize_queue(ArrayQueue *queue)
 {
-    return queue->size == queue->capacity;
+    int new_capacity = queue->capacity * 2;
+    queue->data = (int **)realloc(queue->data, new_capacity * sizeof(int *));
+
+    for (int i = queue->capacity; i < new_capacity; i++)
+    {
+        queue->data[i] = (int *)malloc(2 * sizeof(int));
+    }
+
+    queue->capacity = new_capacity;
 }
 
-// Function to enqueue an element (row, col)
+// Function to enqueue an element (row, col) with dynamic resizing
 void enqueue(ArrayQueue *queue, int row, int col)
 {
-    if (is_full(queue))
+    if (queue->rear == queue->capacity)
     {
-        printf("Queue is full!\n");
-        exit(EXIT_FAILURE);
+        resize_queue(queue); // Double size if needed
     }
 
     queue->data[queue->rear][0] = row;
     queue->data[queue->rear][1] = col;
-    queue->rear = (queue->rear + 1) % queue->capacity;
+    queue->rear++;
     queue->size++;
 }
 
@@ -80,7 +87,7 @@ void dequeue(ArrayQueue *queue, int *row, int *col)
 
     *row = queue->data[queue->front][0];
     *col = queue->data[queue->front][1];
-    queue->front = (queue->front + 1) % queue->capacity;
+    queue->front++;
     queue->size--;
 }
 
@@ -100,11 +107,11 @@ void free_queue(ArrayQueue *queue)
 typedef struct
 {
     int value;
-    char formula[100];
-    int is_formula;
+    char formula[25];
+    bool is_formula;
     int **adj_list; // Dependent cells (who depends on me)
     int adj_count;
-    int is_error;
+    bool is_error;
     int **rev_adj_list; // Parent cells (who I depend on)
     int rev_adj_count;
     int in_degree; // Needed for Topological Sort
@@ -234,7 +241,8 @@ int main(int argc, char *argv[])
 void initialize_grid()
 {
     // Allocate memory for row pointers
-    grid = (Cell ***)malloc(MAX_ROWS * sizeof(Cell **));
+    grid = (Cell ***)malloc(rows * sizeof(Cell **));
+
     if (!grid)
     {
         printf("Memory allocation failed for grid rows. Exiting.\n");
@@ -242,9 +250,9 @@ void initialize_grid()
     }
 
     // Allocate memory for each row and its column pointers
-    for (int i = 0; i < MAX_ROWS; i++)
+    for (int i = 0; i < rows; i++)
     {
-        grid[i] = (Cell **)malloc(MAX_COLS * sizeof(Cell *));
+        grid[i] = (Cell **)malloc(cols * sizeof(Cell *));
         if (!grid[i])
         {
             printf("Memory allocation failed for row %d. Exiting.\n", i);
@@ -252,7 +260,7 @@ void initialize_grid()
         }
 
         // Allocate memory for each cell in the row
-        for (int j = 0; j < MAX_COLS; j++)
+        for (int j = 0; j < cols; j++)
         {
             grid[i][j] = (Cell *)malloc(sizeof(Cell));
             if (!grid[i][j])
@@ -264,22 +272,21 @@ void initialize_grid()
             // Initialize cell values
             grid[i][j]->value = 0;
             grid[i][j]->formula[0] = '\0'; // Empty formula
-            grid[i][j]->is_formula = 0;
+            grid[i][j]->is_formula = false;
             grid[i][j]->adj_list = NULL;
             grid[i][j]->adj_count = 0;
             grid[i][j]->rev_adj_list = NULL;
             grid[i][j]->rev_adj_count = 0;
-            grid[i][j]->is_error = 0;
+            grid[i][j]->is_error = false;
             grid[i][j]->in_degree = 0;
             grid[i][j]->adj_capacity = 0;
-            grid[i][j]->rev_adj_capacity=0;
+            grid[i][j]->rev_adj_capacity = 0;
         }
     }
 
-    max_row_allocated = MAX_ROWS - 1;
-    max_col_allocated = MAX_COLS - 1;
-}
-
+    max_row_allocated = rows - 1;
+    max_col_allocated = cols - 1;
+}   
 
 // void allocate_row(int row)
 // {
@@ -373,12 +380,12 @@ void set_cell_value(int row, int col, int value)
     if (grid[row][col]->is_formula)
     {
         remove_old_dependencies(row, col);
-        grid[row][col]->is_formula = 0;
+        grid[row][col]->is_formula = false;
     }
-
+    grid[row][col]->formula[0] = '\0';
     // Assign the new value
     grid[row][col]->value = value;
-    grid[row][col]->is_error = 0;
+    grid[row][col]->is_error = false;
     // printf("%d\n", grid[row][col]->adj_count); // DEBUG STATEMENT
     if (grid[row][col]->adj_count > 0)
     {
@@ -397,14 +404,14 @@ void set_cell_formula(int row, int col, const char *formula)
     // {
     //     grid[row][col] = calloc(1, sizeof(Cell));
     // }
-    grid[row][col]->is_error = 0;
+    grid[row][col]->is_error = false;
     // Step 1: Store old formula before modifying it
     char old_formula[100];
     strncpy(old_formula, grid[row][col]->formula, sizeof(old_formula) - 1);
     old_formula[sizeof(old_formula) - 1] = '\0';
 
     char function[10], range[20];
-    int old_is_formula = grid[row][col]->is_formula;
+    bool old_is_formula = grid[row][col]->is_formula;
 
     // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
@@ -491,7 +498,7 @@ void set_cell_formula(int row, int col, const char *formula)
         update_dependencies(row, col, formula);
     }
 
-    grid[row][col]->is_formula = 1;
+    grid[row][col]->is_formula = true;
 
     // Step 3: Identify affected subgraph using BFS
     // printf("in\n");
@@ -505,15 +512,17 @@ void set_cell_formula(int row, int col, const char *formula)
     {
         cycle_detected = 1;
         // Revert dependencies if a cycle is found
+
         update_dependencies(row, col, old_formula);
         grid[row][col]->is_formula = old_is_formula;
+
         return;
     }
 
     // Step 5: Store new formula only after confirming no cycle
     strncpy(grid[row][col]->formula, formula, sizeof(grid[row][col]->formula) - 1);
     grid[row][col]->formula[sizeof(grid[row][col]->formula) - 1] = '\0';
-    grid[row][col]->is_formula = 1;
+    grid[row][col]->is_formula = true;
 
     // Step 6: Evaluate the formula and check for "ERR"
     grid[row][col]->value = evaluate_formula(row, col);
@@ -541,7 +550,7 @@ void set_cell_formula(int row, int col, const char *formula)
     if (has_error)
     {
         // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
-        grid[row][col]->is_error = 1;
+        grid[row][col]->is_error = true;
     }
 
     // Step 7: Trigger recalculation if the formula has dependencies
@@ -627,9 +636,9 @@ int evaluate_formula(int row, int col)
             invalid = 1;
             return 0;
         }
-        if (grid[ref_row][ref_col]->is_error == 1)
+        if (grid[ref_row][ref_col]->is_error)
         {
-            grid[row][col]->is_error = 1;
+            grid[row][col]->is_error = true;
             return 0;
         }
         int halt = 0;
@@ -682,7 +691,7 @@ int evaluate_formula(int row, int col)
                 }
                 if (grid[ref_row][ref_col] && grid[ref_row][ref_col]->is_error)
                 {
-                    grid[row][col]->is_error = 1;
+                    grid[row][col]->is_error = true;
                     return 0;
                 }
                 else if (grid[ref_row][ref_col])
@@ -712,7 +721,7 @@ int evaluate_formula(int row, int col)
             if (value == 0)
             {
                 // printf("ERROR: Division by zero at [%d, %d].\n", row + 1, col + 1); // DEBUG STATEMENT
-                grid[row][col]->is_error = 1;
+                grid[row][col]->is_error = true;
                 return 0;
             }
             else
@@ -720,7 +729,7 @@ int evaluate_formula(int row, int col)
                 result /= value;
             }
         }
-        grid[row][col]->is_error = 0;
+        grid[row][col]->is_error = false;
 
         while (*ptr == ' ')
             ptr++; // Skip whitespace
@@ -1029,11 +1038,11 @@ void display_grid()
 
         for (int j = view_col; j < view_col + VISIBLE_COLS && j < cols; j++)
         {
-            if (grid[i][j] == NULL)
-            {
-                printf("%4d", 0);
-            }
-            else if (grid[i][j]->is_error)
+            // if (grid[i][j] == NULL)
+            // {
+            //     printf("%4d", 0);
+            // }
+            if (grid[i][j]->is_error)
             {
                 printf("%4s", "ERR");
             }
@@ -1242,7 +1251,7 @@ int stddev_range(const char *range)
 void bfs(int start_row, int start_col)
 {
     // Step 1: Allocate dynamic memory for affected cells
-    ArrayQueue *queue = create_queue(rows * cols);
+    ArrayQueue *queue = create_queue();
 
     // Allocate visited array dynamically to prevent stack overflow
     int *visited = calloc(rows * cols, sizeof(int));
@@ -1319,7 +1328,7 @@ void compute_in_degree(int start_row, int start_col)
     // Step 1: Initialize BFS structures
     // printf("Computing subgraph in_degree...\n"); // DEBUG STATEMENT
     bfs(start_row, start_col);
-    ArrayQueue *queue = create_queue(rows * cols);
+    ArrayQueue *queue = create_queue();
 
     // Allocate visited array dynamically to prevent stack overflow
     int *visited = calloc(rows * cols, sizeof(int));
@@ -1382,22 +1391,23 @@ void recalculate_with_toposort(int start_row, int start_col)
     // bfs(start_row, start_col);
     compute_in_degree(start_row, start_col);
     // Step 2: Initialize queue and track processed nodes
-    ArrayQueue *queue = create_queue(rows * cols);
+    ArrayQueue *queue = create_queue();
 
     // Step 3: Start with Only `start_row, start_col`
     enqueue(queue, start_row, start_col);
 
     // Step 4: Process the queue in topological order
+    bool has_error = false;
     while (!is_empty(queue))
     {
         int row, col;
         dequeue(queue, &row, &col);
         // printf("hihg"); // DEBUG STATEMENT
         // printf("Processing %d %d\n", row, col); // DEBUG STATEMENT
-        grid[row][col]->is_error = 0;
+        grid[row][col]->is_error = false;
 
         // Step 5: Check for errors (propagate "ERR" from parents)
-        int has_error = 0;
+        if (!has_error){
         if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
         {
             for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
@@ -1407,22 +1417,25 @@ void recalculate_with_toposort(int start_row, int start_col)
 
                 if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
                 {
-                    has_error = 1;
+                    has_error = true;
                     break;
                 }
             }
         }
-
+    }
         // Step 6: Update value or mark as "ERR"
         if (has_error)
         {
             printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
-            grid[row][col]->is_error = 1;
+            grid[row][col]->is_error = true;
         }
         else
         {
             // printf("DEBUG: Recalculating [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
             grid[row][col]->value = evaluate_formula(row, col);
+            if (grid[row][col]->is_error){
+                has_error=true;
+            }
         }
 
         // Step 7: Process children
@@ -1466,7 +1479,7 @@ void remove_old_dependencies(int row, int col)
         if (grid[parent_row][parent_col] != NULL)
         {
             Cell *parent = grid[parent_row][parent_col];
-
+            // printf("DEBUG: Removing edge from [%d, %d] → [%d, %d]\n", parent_row + 1, parent_col + 1, row + 1, col + 1);
             int new_count = 0;
             for (int j = 0; j < parent->adj_count; j++)
             {
@@ -1496,7 +1509,6 @@ void remove_old_dependencies(int row, int col)
     grid[row][col]->rev_adj_capacity = 2; // Reset capacity to a small default value
 }
 
-
 void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
     // allocate_row(from_row);
@@ -1504,16 +1516,18 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
 
     Cell *from_cell = grid[from_row][from_col];
 
-    // 🚀 Allocate or expand adjacency list using exponential growth
-    if (from_cell->adj_count == 0) {
+    // Allocate or expand adjacency list using exponential growth
+    if (from_cell->adj_count == 0)
+    {
         from_cell->adj_list = malloc(2 * sizeof(int *)); // Initial allocation (size 2)
         from_cell->adj_capacity = 2;
-    } 
-    else if (from_cell->adj_count >= from_cell->adj_capacity) {
+    }
+    else if (from_cell->adj_count >= from_cell->adj_capacity)
+    {
         from_cell->adj_capacity *= 2; // Double the capacity
         from_cell->adj_list = realloc(from_cell->adj_list, from_cell->adj_capacity * sizeof(int *));
     }
-
+    
     // Allocate memory for new dependency
     from_cell->adj_list[from_cell->adj_count] = malloc(2 * sizeof(int));
     from_cell->adj_list[from_cell->adj_count][0] = to_row;
@@ -1528,11 +1542,13 @@ void add_reverse_dependency(int child_row, int child_col, int parent_row, int pa
     Cell *child_cell = grid[child_row][child_col];
 
     // Allocate or expand reverse adjacency list using exponential growth
-    if (child_cell->rev_adj_count == 0) {
+    if (child_cell->rev_adj_count == 0)
+    {
         child_cell->rev_adj_list = malloc(2 * sizeof(int *)); // Initial allocation (size 2)
         child_cell->rev_adj_capacity = 2;
-    } 
-    else if (child_cell->rev_adj_count >= child_cell->rev_adj_capacity) {
+    }
+    else if (child_cell->rev_adj_count >= child_cell->rev_adj_capacity)
+    {
         child_cell->rev_adj_capacity *= 2; // Double the capacity
         child_cell->rev_adj_list = realloc(child_cell->rev_adj_list, child_cell->rev_adj_capacity * sizeof(int *));
     }
@@ -1544,18 +1560,20 @@ void add_reverse_dependency(int child_row, int child_col, int parent_row, int pa
     child_cell->rev_adj_count++;
 }
 
-
 void update_dependencies(int row, int col, const char *formula)
 {
     if (grid[row][col] == NULL)
         return;
 
     // Step 1: Remove old dependencies
-    if (grid[row][col]->is_formula == 1)
+    if (grid[row][col]->is_formula)
     {
         remove_old_dependencies(row, col);
     }
-
+    if (formula[0] == '\0')
+    {
+        return;
+    }
     // Step 2: Parse new formula and add new dependencies
     char ref[10];
     int ref_row, ref_col;
