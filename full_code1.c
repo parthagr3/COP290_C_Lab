@@ -111,7 +111,7 @@ typedef struct
     bool is_formula;
     int **adj_list; // Dependent cells (who depends on me)
     int adj_count;
-    char is_error;
+    bool is_error;
     int **rev_adj_list; // Parent cells (who I depend on)
     int rev_adj_count;
     int in_degree; // Needed for Topological Sort
