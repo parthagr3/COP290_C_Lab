@@ -108,10 +108,10 @@ typedef struct
 {
     int value;
     char formula[25];
-    int is_formula;
+    bool is_formula;
     int **adj_list; // Dependent cells (who depends on me)
     int adj_count;
-    int is_error;
+    char is_error;
     int **rev_adj_list; // Parent cells (who I depend on)
     int rev_adj_count;
     int in_degree; // Needed for Topological Sort
@@ -272,12 +272,12 @@ void initialize_grid()
             // Initialize cell values
             grid[i][j]->value = 0;
             grid[i][j]->formula[0] = '\0'; // Empty formula
-            grid[i][j]->is_formula = 0;
+            grid[i][j]->is_formula = false;
             grid[i][j]->adj_list = NULL;
             grid[i][j]->adj_count = 0;
             grid[i][j]->rev_adj_list = NULL;
             grid[i][j]->rev_adj_count = 0;
-            grid[i][j]->is_error = 0;
+            grid[i][j]->is_error = false;
             grid[i][j]->in_degree = 0;
             grid[i][j]->adj_capacity = 0;
             grid[i][j]->rev_adj_capacity = 0;
@@ -380,12 +380,12 @@ void set_cell_value(int row, int col, int value)
     if (grid[row][col]->is_formula)
     {
         remove_old_dependencies(row, col);
-        grid[row][col]->is_formula = 0;
+        grid[row][col]->is_formula = false;
     }
     grid[row][col]->formula[0] = '\0';
     // Assign the new value
     grid[row][col]->value = value;
-    grid[row][col]->is_error = 0;
+    grid[row][col]->is_error = false;
     // printf("%d\n", grid[row][col]->adj_count); // DEBUG STATEMENT
     if (grid[row][col]->adj_count > 0)
     {
@@ -404,14 +404,14 @@ void set_cell_formula(int row, int col, const char *formula)
     // {
     //     grid[row][col] = calloc(1, sizeof(Cell));
     // }
-    grid[row][col]->is_error = 0;
+    grid[row][col]->is_error = false;
     // Step 1: Store old formula before modifying it
     char old_formula[100];
     strncpy(old_formula, grid[row][col]->formula, sizeof(old_formula) - 1);
     old_formula[sizeof(old_formula) - 1] = '\0';
 
     char function[10], range[20];
-    int old_is_formula = grid[row][col]->is_formula;
+    bool old_is_formula = grid[row][col]->is_formula;
 
     // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
@@ -498,7 +498,7 @@ void set_cell_formula(int row, int col, const char *formula)
         update_dependencies(row, col, formula);
     }
 
-    grid[row][col]->is_formula = 1;
+    grid[row][col]->is_formula = true;
 
     // Step 3: Identify affected subgraph using BFS
     // printf("in\n");
@@ -522,7 +522,7 @@ void set_cell_formula(int row, int col, const char *formula)
     // Step 5: Store new formula only after confirming no cycle
     strncpy(grid[row][col]->formula, formula, sizeof(grid[row][col]->formula) - 1);
     grid[row][col]->formula[sizeof(grid[row][col]->formula) - 1] = '\0';
-    grid[row][col]->is_formula = 1;
+    grid[row][col]->is_formula = true;
 
     // Step 6: Evaluate the formula and check for "ERR"
     grid[row][col]->value = evaluate_formula(row, col);
@@ -550,7 +550,7 @@ void set_cell_formula(int row, int col, const char *formula)
     if (has_error)
     {
         // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
-        grid[row][col]->is_error = 1;
+        grid[row][col]->is_error = true;
     }
 
     // Step 7: Trigger recalculation if the formula has dependencies
@@ -636,9 +636,9 @@ int evaluate_formula(int row, int col)
             invalid = 1;
             return 0;
         }
-        if (grid[ref_row][ref_col]->is_error == 1)
+        if (grid[ref_row][ref_col]->is_error)
         {
-            grid[row][col]->is_error = 1;
+            grid[row][col]->is_error = true;
             return 0;
         }
         int halt = 0;
@@ -691,7 +691,7 @@ int evaluate_formula(int row, int col)
                 }
                 if (grid[ref_row][ref_col] && grid[ref_row][ref_col]->is_error)
                 {
-                    grid[row][col]->is_error = 1;
+                    grid[row][col]->is_error = true;
                     return 0;
                 }
                 else if (grid[ref_row][ref_col])
@@ -721,7 +721,7 @@ int evaluate_formula(int row, int col)
             if (value == 0)
             {
                 // printf("ERROR: Division by zero at [%d, %d].\n", row + 1, col + 1); // DEBUG STATEMENT
-                grid[row][col]->is_error = 1;
+                grid[row][col]->is_error = true;
                 return 0;
             }
             else
@@ -729,7 +729,7 @@ int evaluate_formula(int row, int col)
                 result /= value;
             }
         }
-        grid[row][col]->is_error = 0;
+        grid[row][col]->is_error = false;
 
         while (*ptr == ' ')
             ptr++; // Skip whitespace
@@ -1397,41 +1397,45 @@ void recalculate_with_toposort(int start_row, int start_col)
     enqueue(queue, start_row, start_col);
 
     // Step 4: Process the queue in topological order
+    bool has_error = false;
     while (!is_empty(queue))
     {
         int row, col;
         dequeue(queue, &row, &col);
         // printf("hihg"); // DEBUG STATEMENT
         // printf("Processing %d %d\n", row, col); // DEBUG STATEMENT
-        grid[row][col]->is_error = 0;
+        grid[row][col]->is_error = false;
 
         // Step 5: Check for errors (propagate "ERR" from parents)
-        int has_error = 0;
-        if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
-        {
-            for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
-            {
-                int parent_row = grid[row][col]->rev_adj_list[k][0];
-                int parent_col = grid[row][col]->rev_adj_list[k][1];
+        
+        // if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
+        // {
+        //     for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
+        //     {
+        //         int parent_row = grid[row][col]->rev_adj_list[k][0];
+        //         int parent_col = grid[row][col]->rev_adj_list[k][1];
 
-                if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
-                {
-                    has_error = 1;
-                    break;
-                }
-            }
-        }
+        //         if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
+        //         {
+        //             has_error = 1;
+        //             break;
+        //         }
+        //     }
+        // }
 
         // Step 6: Update value or mark as "ERR"
         if (has_error)
         {
             printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
-            grid[row][col]->is_error = 1;
+            grid[row][col]->is_error = true;
         }
         else
         {
             // printf("DEBUG: Recalculating [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
             grid[row][col]->value = evaluate_formula(row, col);
+            if (grid[row][col]->is_error){
+                has_error=true;
+            }
         }
 
         // Step 7: Process children
@@ -1562,7 +1566,7 @@ void update_dependencies(int row, int col, const char *formula)
         return;
 
     // Step 1: Remove old dependencies
-    if (grid[row][col]->is_formula == 1)
+    if (grid[row][col]->is_formula)
     {
         remove_old_dependencies(row, col);
     }
