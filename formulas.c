@@ -28,7 +28,7 @@ void set_cell_value(int row, int col, int value)
 void adding_removing_edge(int row,int col,const char *formula)
 {
     // Handle range queries (MIN, MAX, SUM, AVG, STDEV)
-    char function[6], range[14];
+    char function[6], range[20];
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
     sscanf(formula, "%[^()](%[^)])", function, range) == 2)  // Checks whether it is not SLEEP and if not, breaks into function,range 
     {
@@ -144,7 +144,7 @@ void set_cell_formula(int row, int col, const char *formula)
     grid[row][col]->value = evaluate_formula(row, col);
     if (grid[row][col]->is_error)
     {
-        printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
+        // printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
     }
     
     // Step 6: Trigger recalculation if the formula has dependencies
