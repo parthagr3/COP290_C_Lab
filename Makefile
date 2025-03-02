@@ -2,9 +2,9 @@
 CC=gcc
 CFLAGS= -O3 
 
-# Source files (excluding hello.c for main build)
+# Source files (excluding test_cases.c for main build)
 SRC_MAIN=main.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c
-SRC_TEST=hello.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c
+SRC_TEST=test_cases.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c
 
 # Target binaries and directory
 TARGET_DIR=target/release
@@ -14,7 +14,7 @@ TARGET_TEST=$(TARGET_DIR)/test_program
 # Default build rule (builds spreadsheet only)
 all: $(TARGET_MAIN)
 
-# Build main program (ignores hello.c)
+# Build main program (ignores test_cases.c)
 $(TARGET_MAIN): $(SRC_MAIN) | $(TARGET_DIR)
 	$(CC) $(CFLAGS) -o $(TARGET_MAIN) $(SRC_MAIN) -lm
 
