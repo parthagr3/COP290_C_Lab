@@ -93,6 +93,7 @@ void set_cell_formula(int row, int col, const char *formula)
 {
     // printf("in set cell formula\n"); // DEBUG STATEMENT
     // printf("%s\n",formula); // DEBUG STATEMENT
+    
     // Step 1: Store old formula before modifying it
     char *old_formula;
     // printf("formula in %d,%d before cycle is %s\n",row+1,col+1,grid[row][col]->formula); // DEBUG STATEMENT
@@ -109,7 +110,11 @@ void set_cell_formula(int row, int col, const char *formula)
     bool old_is_formula = grid[row][col]->is_formula;
 
     // Step 2: Remove previous edges and add new
+    // printf("invalid range is %d\n",invalid_range);
+
     adding_removing_edge(row,col,formula); 
+    // printf("invalid range is %d\n",invalid_range);
+    // printf("invalid is %d\n",invalid);
     if(invalid || invalid_range)
     {
         return;
@@ -153,6 +158,7 @@ void set_cell_formula(int row, int col, const char *formula)
     }
     else
     {
+
         grid[row][col]->value = evaluate_formula(row, col);
     }
     free(old_formula);
