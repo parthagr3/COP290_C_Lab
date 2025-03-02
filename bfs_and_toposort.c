@@ -24,7 +24,7 @@ void bfs(int start_row, int start_col)
 
         if (!grid[row][col])
         {
-            printf("Skipping NULL cell at [%d, %d]\n", row, col);
+            // printf("Skipping NULL cell at [%d, %d]\n", row, col); //DEBUG STATEMENT
             continue;
         }
 
@@ -88,7 +88,6 @@ void bfs(int start_row, int start_col)
                     enqueue(queue, dep_row, dep_col);
                 }
             }
-
             // Move to right subtree
             current = current->right;
         }

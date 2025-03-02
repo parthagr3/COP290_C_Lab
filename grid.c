@@ -35,8 +35,6 @@ void initialize_grid()
             // Initialize cell values
             grid[i][j]->value = 0;
             grid[i][j]->formula = NULL; // Empty formula
-            
-
             grid[i][j]->is_formula = false;
             grid[i][j]->adj_count = 0;
             grid[i][j]->is_error = false;
@@ -70,7 +68,6 @@ void display_grid()
 {
     printf("   ");
     char col_label[MAX_COL_HEADER_LEN + 1];
-    
     for (int j = view_col; j < view_col + VISIBLE_COLS && j < cols; j++)
     {
         get_column_label(j, col_label);
@@ -102,15 +99,6 @@ void free_grid()
 {
     for (int i = 0; i < rows; i++)
     {
-        // if (grid[i] != NULL)
-        // {
-        //     for (int j = 0; j < cols; j++)
-        //     {
-        //         if (grid[i][j] != NULL)
-        //         {
-        //             free(grid[i][j]);
-        //         }
-        //     }
         free(grid[i]);
     }
     free(allocated_nodes);

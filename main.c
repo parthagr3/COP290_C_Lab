@@ -7,7 +7,6 @@ void handle_command(const char *command)
 {
     char cell_ref[10], value_or_formula[25];
     int row, col;
-    // char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
     {
         flag = 1;
@@ -29,11 +28,6 @@ void handle_command(const char *command)
                 view_row = 0;
             }
         }
-        else
-        {
-            printf("(Already at the top)\n");
-            
-        }
         return;
     }
     else if (strcmp(command, "s") == 0)
@@ -45,11 +39,6 @@ void handle_command(const char *command)
             {
                 view_row = rows - 10;
             }
-        }
-        else
-        {
-            printf("(Already at the bottom)\n");
-            
         }
         return;
     }
@@ -63,11 +52,6 @@ void handle_command(const char *command)
                 view_col = 0;
             }
         }
-        else
-        {
-            printf("(Already at the leftmost column)\n");
-           
-        }
         return;
     }
     else if (strcmp(command, "d") == 0)
@@ -79,11 +63,6 @@ void handle_command(const char *command)
             {
                 view_col = cols - 10;
             }
-        }
-        else
-        {
-            printf("(Already at the rightmost column)\n");
-            
         }
         return;
     }
@@ -109,9 +88,7 @@ void handle_command(const char *command)
                 return;
             }
             view_row = row;
-            
             view_col = col;
-            
         }
         else
         {

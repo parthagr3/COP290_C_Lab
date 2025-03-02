@@ -144,14 +144,7 @@ void set_cell_formula(int row, int col, const char *formula)
         free(old_formula);
         return;
     }
-
-    // Step 5: Evaluate the formula and check for "ERR"
-    if (grid[row][col]->is_error)
-    {
-        // printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
-    }
-    
-    // Step 6: Trigger recalculation if the formula has dependencies
+    // Step 5: Trigger recalculation if the formula has dependencies
     if (grid[row][col]->adj_count > 0)
     {
         recalculate_with_toposort(row, col);
@@ -171,7 +164,6 @@ int evaluate_formula(int row, int col)
         return (grid[row][col] != NULL) ? grid[row][col]->value : 0; // Return direct value
     }
     grid[row][col]->is_error=false;
-
     char formula_copy[25];
     strncpy(formula_copy, grid[row][col]->formula, sizeof(formula_copy) - 1);
     formula_copy[sizeof(formula_copy) - 1] = '\0'; // Ensure null-termination
