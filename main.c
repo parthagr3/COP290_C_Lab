@@ -3,7 +3,6 @@
 #include "formulas.h"
 #include "parse.h"
 
-
 void handle_command(const char *command)
 {
     char cell_ref[10],value_or_formula[25];
@@ -162,7 +161,6 @@ void handle_command(const char *command)
                         break;
                     }
                 }
-
                 if (is_number)
                 {
                     // It's a pure number → Direct assignment
@@ -207,7 +205,6 @@ int main(int argc, char *argv[])
         printf("Invalid Arguments\n");
         return 1;
     }
-
     rows = atoi(argv[1]);
     cols = atoi(argv[2]);
 
