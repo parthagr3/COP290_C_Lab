@@ -56,11 +56,12 @@ extern int REF_ROW;
 extern int REF_COL;
 extern int flag;
 extern int prev_flag;
-extern int invalid;
-extern int unrecognise;
-extern int invalid_range;
-extern int cycle_detected;
+extern bool invalid;
+extern bool unrecognise;
+extern bool invalid_range;
+extern bool cycle_detected;
 extern float sleep_time;
+extern bool err;
 
 extern clock_t start_time;
 extern clock_t end_time;
@@ -68,6 +69,5 @@ extern clock_t end_time;
 extern Cell ***grid;  // 2D array of pointers (rows and cells)
 extern int rows, cols;  // Grid dimensions
 extern int view_row, view_col;  // Current visible window
-extern int max_row_allocated, max_col_allocated;  // Max allocated rows & columns
 
 #endif

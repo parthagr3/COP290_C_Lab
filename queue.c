@@ -1,12 +1,13 @@
-#include "globals.h"
 #include "queue.h"
 
-ArrayQueue *create_queue(int capacity)
+// Function to create a queue with initial capacity 2
+ArrayQueue *create_queue()
 {
     ArrayQueue *queue = (ArrayQueue *)malloc(sizeof(ArrayQueue));
-    queue->data = (int **)malloc(capacity * sizeof(int *));
+    queue->capacity = 2; // Start with small capacity
+    queue->data = (int **)malloc(queue->capacity * sizeof(int *));
 
-    for (int i = 0; i < capacity; i++)
+    for (int i = 0; i < queue->capacity; i++)
     {
         queue->data[i] = (int *)malloc(2 * sizeof(int)); // Store (row, col)
     }
@@ -14,7 +15,6 @@ ArrayQueue *create_queue(int capacity)
     queue->size = 0;
     queue->front = 0;
     queue->rear = 0;
-    queue->capacity = capacity;
     return queue;
 }
 
@@ -24,24 +24,31 @@ bool is_empty(ArrayQueue *queue)
     return queue->size == 0;
 }
 
-// Function to check if queue is full
-bool is_full(ArrayQueue *queue)
+// Function to resize queue dynamically
+void resize_queue(ArrayQueue *queue)
 {
-    return queue->size == queue->capacity;
+    int new_capacity = queue->capacity * 2;
+    queue->data = (int **)realloc(queue->data, new_capacity * sizeof(int *));
+
+    for (int i = queue->capacity; i < new_capacity; i++)
+    {
+        queue->data[i] = (int *)malloc(2 * sizeof(int));
+    }
+
+    queue->capacity = new_capacity;
 }
 
-// Function to enqueue an element (row, col)
+// Function to enqueue an element (row, col) with dynamic resizing
 void enqueue(ArrayQueue *queue, int row, int col)
 {
-    if (is_full(queue))
+    if (queue->rear == queue->capacity)
     {
-        printf("Queue is full!\n");
-        exit(EXIT_FAILURE);
+        resize_queue(queue); // Double size if needed
     }
 
     queue->data[queue->rear][0] = row;
     queue->data[queue->rear][1] = col;
-    queue->rear = (queue->rear + 1) % queue->capacity;
+    queue->rear++;
     queue->size++;
 }
 
@@ -56,7 +63,7 @@ void dequeue(ArrayQueue *queue, int *row, int *col)
 
     *row = queue->data[queue->front][0];
     *col = queue->data[queue->front][1];
-    queue->front = (queue->front + 1) % queue->capacity;
+    queue->front++;
     queue->size--;
 }
 

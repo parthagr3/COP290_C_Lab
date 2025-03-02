@@ -2,7 +2,7 @@
 
 #include "globals.h"
 
-ArrayQueue *create_queue(int capacity);
+ArrayQueue *create_queue();
 bool is_empty(ArrayQueue *queue);
 bool is_full(ArrayQueue *queue);
 void enqueue(ArrayQueue *queue, int row, int col);

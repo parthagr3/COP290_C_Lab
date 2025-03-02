@@ -1,27 +1,46 @@
 #include "grid.h"
-#include "globals.h"
 
 void initialize_grid()
 {
-    grid = (Cell ***)calloc(VISIBLE_ROWS, sizeof(Cell **));
+    // Allocate memory for row pointers
+    grid = (Cell ***)malloc(rows * sizeof(Cell **));
+
     if (!grid)
     {
         printf("Memory allocation failed for grid rows. Exiting.\n");
         exit(1);
     }
 
-    for (int i = 0; i < VISIBLE_ROWS; i++)
+    // Allocate memory for each row and its column pointers
+    for (int i = 0; i < rows; i++)
     {
-        grid[i] = (Cell **)calloc(VISIBLE_COLS, sizeof(Cell *));
-        max_row_allocated = i;
+        grid[i] = (Cell **)malloc(cols * sizeof(Cell *));
         if (!grid[i])
         {
             printf("Memory allocation failed for row %d. Exiting.\n", i);
             exit(1);
         }
+
+        // Allocate memory for each cell in the row
+        for (int j = 0; j < cols; j++)
+        {
+            grid[i][j] = (Cell *)malloc(sizeof(Cell));
+            if (!grid[i][j])
+            {
+                printf("Memory allocation failed for cell (%d, %d). Exiting.\n", i, j);
+                exit(1);
+            }
+
+            // Initialize cell values
+            grid[i][j]->value = 0;
+            grid[i][j]->formula = NULL; // Empty formula
+            grid[i][j]->is_formula = false;
+            grid[i][j]->adj_count = 0;
+            grid[i][j]->is_error = false;
+            grid[i][j]->in_degree = 0;
+        }
     }
-    max_col_allocated = VISIBLE_COLS - 1;
-}
+}   
 
 void get_column_label(int col, char *label)
 {
@@ -45,83 +64,6 @@ void get_column_label(int col, char *label)
     label[temp_index] = '\0';
 }
 
-void allocate_row(int row)
-{
-    // If the requested row index exceeds max allocated rows, grow exponentially
-    if (row >= max_row_allocated)
-    {
-        int new_size = max_row_allocated == 0 ? 1 : max_row_allocated * 2;
-        while (new_size <= row)
-        {
-            new_size *= 2; // Ensure the new size is at least row + 1
-        }
-
-        // Reallocate the grid with the new size
-        grid = (Cell ***)realloc(grid, new_size * sizeof(Cell **));
-        if (!grid)
-        {
-            printf("Memory allocation failed while expanding rows. Exiting.\n");
-            exit(1);
-        }
-
-        // Initialize new row pointers to NULL
-        for (int i = max_row_allocated + 1; i < new_size; i++)
-        {
-            grid[i] = NULL;
-        }
-
-        max_row_allocated = new_size - 1;
-    }
-
-    // Ensure the row is allocated
-    if (grid[row] == NULL)
-    {
-        grid[row] = (Cell **)calloc(max_col_allocated + 1, sizeof(Cell *));
-        if (!grid[row])
-        {
-            printf("Memory allocation failed for row %d. Exiting.\n", row);
-            exit(1);
-        }
-    }
-}
-
-void allocate_col(int col)
-{
-    if (col >= max_col_allocated)
-    {
-        int new_size = max_col_allocated == 0 ? 1 : max_col_allocated * 2;
-        while (new_size <= col)
-        {
-            new_size *= 2; // Ensure the new size is at least col + 1
-        }
-
-        for (int i = 0; i <= max_row_allocated; i++)
-        {
-            if (grid[i] == NULL)
-            {
-                grid[i] = (Cell **)calloc(new_size, sizeof(Cell *));
-            }
-            else
-            {
-                grid[i] = (Cell **)realloc(grid[i], new_size * sizeof(Cell *));
-            }
-
-            if (!grid[i])
-            {
-                printf("Memory allocation failed while expanding columns. Exiting.\n");
-                exit(1);
-            }
-
-            for (int j = max_col_allocated + 1; j < new_size; j++)
-            {
-                grid[i][j] = NULL;
-            }
-        }
-
-        max_col_allocated = new_size - 1;
-    }
-}
-
 void display_grid()
 {
     printf("   ");
@@ -140,11 +82,7 @@ void display_grid()
 
         for (int j = view_col; j < view_col + VISIBLE_COLS && j < cols; j++)
         {
-            if (grid[i][j] == NULL)
-            {
-                printf("%4d", 0);
-            }
-            else if (grid[i][j]->is_error)
+            if (grid[i][j]->is_error)
             {
                 printf("%4s", "ERR");
             }
@@ -159,11 +97,11 @@ void display_grid()
 
 void free_grid()
 {
-    for (int i = 0; i <= max_row_allocated; i++)
+    for (int i = 0; i <= rows; i++)
     {
         if (grid[i] != NULL)
         {
-            for (int j = 0; j <= max_col_allocated; j++)
+            for (int j = 0; j <= cols; j++)
             {
                 if (grid[i][j] != NULL)
                 {

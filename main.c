@@ -1,17 +1,14 @@
 #include "globals.h"
-#include "bfs_and_toposort.h"
-#include "queue.h"
-#include "range.h"
 #include "grid.h"
 #include "formulas.h"
-#include "dependency.h"
+#include "parse.h"
 
 
 void handle_command(const char *command)
 {
-    char cell_ref[10], value_or_formula[100];
+    char cell_ref[10],value_or_formula[25];
     int row, col;
-    char operation[10], range[20], function[10];
+    char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
     {
         flag = 1;
@@ -40,10 +37,6 @@ void handle_command(const char *command)
         if (view_row + VISIBLE_ROWS < rows)
         {
             view_row += VISIBLE_ROWS;
-            for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
-            {
-                allocate_row(i);
-            }
         }
         else
         {
@@ -68,10 +61,6 @@ void handle_command(const char *command)
         if (view_col + VISIBLE_COLS < cols)
         {
             view_col += VISIBLE_COLS;
-            for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
-            {
-                allocate_col(i);
-            }
         }
         else
         {
@@ -85,71 +74,42 @@ void handle_command(const char *command)
         {
             if (!parse_cell_reference(cell_ref, &row, &col))
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             if (row >= rows || col >= cols)
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             view_row = row;
             view_col = col;
-            if (view_row < rows)
-            {
-                for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
-                {
-                    allocate_row(i);
-                }
-            }
-            else
-            {
-                printf("(Already at the bottom)\n");
-            }
-            if (view_col < cols)
-            {
-                for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
-                {
-                    allocate_col(i);
-                }
-            }
-            else
-            {
-                printf("(Already at the rightmost column)\n");
-            }
         }
         else
         {
-            invalid = 1;
+            invalid = true;
         }
         return;
     }
     else if (strchr(command, '=') != NULL)
     {
+        // value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
         if (sscanf(command, "%[^=]=%s", cell_ref, value_or_formula) == 2)
         {
             int row, col;
             if (!parse_cell_reference(cell_ref, &row, &col))
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             if (row >= rows || col >= cols)
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             if (strncmp(value_or_formula, "SLEEP(", 6) == 0 && value_or_formula[strlen(value_or_formula) - 1] == ')')
             {
-                char sleep_param[20]; // Buffer to hold the parameter inside SLEEP()
+                char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
                 strncpy(sleep_param, value_or_formula + 6, strlen(value_or_formula) - 7);
                 sleep_param[strlen(value_or_formula) - 7] = '\0';     // Null-terminate the extracted value
                 if (isdigit(sleep_param[0]) || sleep_param[0] == '-') // Direct number case
@@ -171,16 +131,12 @@ void handle_command(const char *command)
                     int ref_row, ref_col;
                     if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
                     {
-                        end_time = clock();
-                        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                        invalid = 1;
+                        invalid = true;
                         return;
                     }
                     if (ref_row > rows || ref_col > cols)
                     {
-                        end_time = clock();
-                        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                        invalid = 1;
+                        invalid = true;
                         return;
                     }
                     set_cell_formula(row, col, value_or_formula);
@@ -212,7 +168,7 @@ void handle_command(const char *command)
                             value_or_formula[i] != '+' && value_or_formula[i] != '-' &&
                             value_or_formula[i] != '*' && value_or_formula[i] != '/' && value_or_formula[i] != '(' && value_or_formula[i] != ')' && value_or_formula[i] != ':')
                         {
-                            invalid = 1;
+                            invalid = 1; // checks for invalid command
                             return;
                         }
                     }
@@ -229,14 +185,10 @@ void handle_command(const char *command)
             }
             return;
         }
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid = 1;
+        invalid = true; // if none return
         return;
     }
-    end_time = clock();
-    sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-    unrecognise = 1;
+    unrecognise = true; // if none return
     return;
 }
 
@@ -244,7 +196,7 @@ int main(int argc, char *argv[])
 {
     if (argc != 3)
     {
-        printf("Usage: %s <rows> <columns>\n", argv[0]);
+        printf("Invalid Arguments\n");
         return 1;
     }
 
@@ -259,7 +211,7 @@ int main(int argc, char *argv[])
 
     initialize_grid();
 
-    char command[256];
+    char command[30]; // Max command length can be around 25-30 characters
     while (1)
     {
         if (!flag)
@@ -293,20 +245,21 @@ int main(int argc, char *argv[])
         {
             printf("[%.1f] (Cycle Detected) > ", sleep_time);
         }
-        invalid = 0;
-        unrecognise = 0;
-        invalid_range = 0;
-        cycle_detected = 0;
+        invalid = false;
+        unrecognise = false;
+        invalid_range = false;
+        cycle_detected = false;
         if (!fgets(command, sizeof(command), stdin))
         {
             break;
-        }
+        } // Read command from stdin and checks whether command is in size of command buffer
 
         command[strcspn(command, "\n")] = '\0'; // Remove trailing newline
         if (strcmp(command, "q") == 0)
         {
             break;
         }
+
         start_time = clock();
         handle_command(command);
         end_time = clock();

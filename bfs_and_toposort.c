@@ -1,10 +1,4 @@
-#include "globals.h"
 #include "bfs_and_toposort.h"
-#include "queue.h"
-#include "range.h"
-#include "set.h"
-#include "grid.h"
-#include "dependency.h"
 
 void bfs(int start_row, int start_col)
 {
@@ -147,14 +141,6 @@ void compute_in_degree(int start_row, int start_col)
     {
         int row, col;
         dequeue(queue, &row, &col);
-
-        // Check for NULL before accessing
-        if (!grid[row][col])
-        {
-            printf("Skipping NULL cell at [%d, %d]\n", row, col);
-            continue;
-        }
-
         Cell *cell = grid[row][col];
 
         // Avoid revisiting cells
@@ -244,37 +230,19 @@ void recalculate_with_toposort(int start_row, int start_col)
     while (!is_empty(queue))
     {
         int row, col;
-        // printf("before queue\n"); // DEBUG STATEMENT
         dequeue(queue, &row, &col);
-
-        // 🚨 Check if grid[row][col] exists
-        
         // printf("Processing cell [%d, %d]\n", row, col); // DEBUG STATEMENT
         grid[row][col]->is_error = false;
 
-
-        // Step 5: Update value or mark as "ERR"
-        if (has_error)
-        {
-            printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1);
-            grid[row][col]->is_error = true;
-        }
-        else
-        {
-            printf("DEBUG: Evaluating formula for [%d, %d]\n", row, col);
-            grid[row][col]->value = evaluate_formula(row, col);
-            if (grid[row][col]->is_error)
-            {
-                has_error = true;
-            }
-        }
+        // printf("DEBUG: Evaluating formula for [%d, %d]\n", row+1, col+1); // DEBUG STATEMENT 
+        grid[row][col]->value = evaluate_formula(row, col);
 
         // Step 6: Process children using In-Order Traversal of `adj_set`
         // printf("before set in topo\n"); // DEBUG STATEMENT
         SetNode *root = grid[row][col]->adj_set;
         if (root)
         {
-            printf("Traversing adj_set for [%d, %d]\n", row, col);
+            // printf("Traversing adj_set for [%d, %d]\n", row+1, col+1); // DEBUG STATEMENT 
 
             int stack_capacity = 2;
             SetNode **stack = (SetNode **)malloc(stack_capacity * sizeof(SetNode *));
@@ -295,9 +263,9 @@ void recalculate_with_toposort(int start_row, int start_col)
                     if (top + 1 >= stack_capacity)
                     {
                         stack_capacity *= 2;
-                        printf("before stack allocation\n");
+                        // printf("before stack allocation\n");  // DEBUG STATEMENT
                         stack = (SetNode **)realloc(stack, stack_capacity * sizeof(SetNode *));
-                        printf("after stack allocation\n");
+                        // printf("after stack allocation\n"); // DEBUG STATEMENT
                         if (!stack)
                         {
                             printf("Memory reallocation failed for stack\n");
@@ -315,7 +283,7 @@ void recalculate_with_toposort(int start_row, int start_col)
 
                 if (grid[dep_row][dep_col])
                 {
-                    printf("Reducing in-degree of [%d, %d]\n", dep_row, dep_col);
+                    // printf("Reducing in-degree of [%d, %d]\n", dep_row, dep_col); // DEBUG STATEMENT 
                     grid[dep_row][dep_col]->in_degree--;
 
                     if (grid[dep_row][dep_col]->in_degree == 0)
@@ -331,7 +299,7 @@ void recalculate_with_toposort(int start_row, int start_col)
         }
         else
         {
-            printf("No adj_set for [%d, %d]\n", row, col);
+            printf("No adj_set for [%d, %d]\n", row, col); 
         }
     }
 

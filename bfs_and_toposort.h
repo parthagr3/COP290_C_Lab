@@ -6,6 +6,7 @@
 #include "set.h"
 #include "grid.h"
 #include "dependency.h"
+#include "formulas.h"
 
 void bfs(int row, int col);
 void compute_in_degree(int start_row, int start_col);

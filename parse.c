@@ -1,6 +1,4 @@
 #include "parse.h"
-#include "globals.h"
-#include "grid.h"
 
 int parse_cell_reference(const char *cell_ref, int *row, int *col)
 {
@@ -23,7 +21,7 @@ int parse_cell_reference(const char *cell_ref, int *row, int *col)
 
 int parse_range(const char *range, int *start_row, int *start_col, int *end_row, int *end_col)
 {
-    char cell1[10], cell2[10];
+    char cell1[7], cell2[7];
 
     // Split the range into two cell references (e.g., "A1:D10" → "A1" and "D10")
     if (sscanf(range, "%[^:]:%s", cell1, cell2) != 2)

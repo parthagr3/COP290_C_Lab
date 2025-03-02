@@ -1,5 +1,4 @@
 #include "set.h"
-#include "globals.h"
 
 // Function to create a new node
 SetNode *create_node(int row, int col)
