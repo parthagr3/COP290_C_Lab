@@ -1898,7 +1898,6 @@ void remove_old_dependencies(int row, int col)
             token = strtok(NULL, "+-*/");
         }
     }
-    free_set(grid[row][col]->adj_set); // Free adj_set
     // Free dynamically allocated memory
     free(formula_copy);
 }
