@@ -225,7 +225,7 @@ int evaluate_formula(int row, int col)
         }
         else
         {
-            invalid = 1;
+            invalid = true;
             return 0;
         }
     }
@@ -266,10 +266,11 @@ int evaluate_formula(int row, int col)
     int result = 0, value = 0;
     char last_operator = '+'; // Default to addition if no operator found
     char *ptr = formula_copy;
+    // printf("%s\n",formula_copy); // DEBUG STATEMENT
     while (*ptr)
     {
         while (*ptr == ' ')
-            ptr++; // Skip whitespace
+            ptr++;
 
         if (isalpha(*ptr))
         {

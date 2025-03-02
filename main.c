@@ -69,6 +69,12 @@ void handle_command(const char *command)
     }
     else if (strncmp(command, "scroll_to ", 10) == 0)
     {
+        // printf("%ld",strlen(command+10)); // DEBUG STATEMENT
+        if(strlen(command+10)>=7)
+        {
+            invalid = true;
+            return;
+        }
         if (sscanf(command + 10, "%s", cell_ref) == 1)
         {
             if (!parse_cell_reference(cell_ref, &row, &col))
@@ -94,7 +100,13 @@ void handle_command(const char *command)
     {
         char* equal_pos = strchr(command, '='); // Pointer to the position of '='
         char* formula = equal_pos + 1;          // Pointer to the formula part
-        if(strlen(formula)>=21){
+        if(strlen(formula)>=21)
+        {
+            invalid = true;
+            return;
+        }
+        if(strlen(command)-strlen(equal_pos)>=7)
+        {
             invalid = true;
             return;
         }
@@ -116,7 +128,14 @@ void handle_command(const char *command)
             }
             if (strncmp(value_or_formula, "SLEEP(", 6) == 0 && value_or_formula[strlen(value_or_formula) - 1] == ')')
             {
-                char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
+                char* pos = strchr(value_or_formula, '('); // Pointer to the position of '('
+                pos++;
+                if(strlen(pos)>=13)
+                {
+                    invalid= true;
+                    return;
+                }
+                char sleep_param[11]; // Buffer to hold the parameter inside SLEEP()
                 strncpy(sleep_param, value_or_formula + 6, strlen(value_or_formula) - 7);
                 sleep_param[strlen(value_or_formula) - 7] = '\0';     // Null-terminate the extracted value
                 if (isdigit(sleep_param[0]) || sleep_param[0] == '-') // Direct number case
@@ -155,15 +174,28 @@ void handle_command(const char *command)
                 int is_number = 1;
                 for (int i = 0; value_or_formula[i] != '\0'; i++)
                 {
-                    if (!isdigit(value_or_formula[i]) && value_or_formula[i] != '-')
+                    if (i==0)
                     {
-                        is_number = 0;
+                        if(!isdigit(value_or_formula[i]) && value_or_formula[i] != '-')
+                        {
+                            is_number = 0;
+                            break;
+                        }
+                    }
+                    else if(!isdigit(value_or_formula[i]))
+                    {
+                        is_number=0;
                         break;
                     }
                 }
                 if (is_number)
                 {
                     // It's a pure number → Direct assignment
+                    if(strlen(value_or_formula)==1 && value_or_formula[0]=='-')
+                    {
+                        invalid = true;
+                        return;
+                    }
                     set_cell_value(row, col, atoi(value_or_formula));
                 }
                 else
@@ -178,14 +210,72 @@ void handle_command(const char *command)
                             return;
                         }
                     }
-                    // Step 3: Check if value_or_formula contains an operator (+, -, *, /)
+                    // Step 3: Check if formula is valid
+                    int count = 0;
+                    bool last_was_operator = true;  // Assume first char can be '-' for negatives
+                    bool last_char = false;
+                    bool last_sign = false;
+                    for (int i = 0; value_or_formula[i] != '\0'; i++) 
+                    {
+                        char ch = value_or_formula[i];
+
+                        if (ch == '+' || ch == '*' || ch == '/') {
+                            if(i==0)
+                            {
+                                invalid = true;
+                                return;
+                            }
+                            count++;
+                            if (count > 1) {
+                                invalid = true;
+                                return;
+                            }
+                            last_was_operator = true;  // Mark that last char was an operator
+                            last_sign = false;
+                            last_char = true;
+                        } 
+                        else if (ch == '-') {
+                            // If '-' is the first character or follows another operator, it's part of a negative number
+                            if (i == 0 || last_was_operator) {
+                                last_was_operator = false;  // Next character should be a digit
+                                last_sign = true;
+
+                            } else {
+                                count++;
+                                if (count > 1) {
+                                    invalid = true;
+                                    return;
+                                }
+                                last_was_operator = true;  // '-' acts as an operator here
+                                last_sign = false;
+                            }
+                            last_char = true;
+                        } 
+                        else {
+                            if(!isdigit(ch) && last_sign)
+                            {
+                                invalid = true;
+                                return;
+                            }
+                            last_was_operator = false;  // Reset flag on encountering a number
+                            last_sign = false;
+                            last_char = false;
+                        }
+                    }
+                    if(last_char)
+                    {
+                        invalid = true;
+                        return;
+                    }
+                    
+                    // Step 4: Check if value_or_formula contains an operator (+, -, *, /)
                     if (strpbrk(value_or_formula, "+-*/") == NULL)
                     {
                         // No operator found → Convert to formula by adding "+ 0"
-                        strcat(value_or_formula, " + 0");
+                        strcat(value_or_formula, "+ 0");
                     }
-
-                    // Step 4: Redirect to set_cell_formula
+                    // Step 5: Redirect to set_cell_formula
+                    // printf("%s",value_or_formula); //DEBUG STATEMENT
                     set_cell_formula(row, col, value_or_formula);
                 }
             }
