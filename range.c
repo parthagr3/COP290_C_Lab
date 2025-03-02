@@ -14,7 +14,7 @@ bool compute_range_values(int start_row, int start_col, int end_row, int end_col
             int cell_value = 0;
             if (grid[i][j]->is_error)
             {
-                printf("DEBUG: Skipping ERR cell at [%d, %d]\n", i + 1, j + 1); // DEBUG STATEMENT
+                // printf("DEBUG: Skipping ERR cell at [%d, %d]\n", i + 1, j + 1); // DEBUG STATEMENT
                 return false;
             }
             else
@@ -115,7 +115,7 @@ int avg_range(const char *range)
 
     if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        return (int)((count > 0) ? ((double)sum / count) : 0.0);
+        return (int)(round((count > 0) ? ((double)sum / count) : 0.0));
     }
     else
     {
@@ -161,5 +161,5 @@ int stddev_range(const char *range)
         }
     }
 
-    return (int)(sqrt(variance / count));
+    return (int)(round(sqrt(variance / count)));
 }
