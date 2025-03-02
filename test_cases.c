@@ -816,9 +816,9 @@ void sleep_test()
 
 void test_stdev()
 {
-    handle_command1("T10=STDEV(A1:E5)");
-    handle_command1("A1=1");
-    if (grid[11][21]->value == 0)
+    handle_command1("T10=STDEV(N1:R5)");
+    handle_command1("N1=1");
+    if (grid[9][19]->value == 0)
     {
         printf("✅ Passed: STDEV function successful\n");
     }
@@ -826,8 +826,8 @@ void test_stdev()
     {
         printf("❌ Failed: STDEV function failed\n");
     }
-    handle_command1("A2=2");
-    if (grid[11][21]->value == 0)
+    handle_command1("N2=2");
+    if (grid[9][19]->value == 0)
     {
         printf("✅ Passed: STDEV function successful\n");
     }
@@ -835,8 +835,8 @@ void test_stdev()
     {
         printf("❌ Failed: STDEV function failed\n");
     }
-    handle_command1("A3=3");
-    if (grid[11][21]->value == 0)
+    handle_command1("N3=3");
+    if (grid[9][19]->value == 1)
     {
         printf("✅ Passed: STDEV function successful\n");
     }
