@@ -101,236 +101,8 @@ void free_queue(ArrayQueue *queue)
     free(queue->data);
     free(queue);
 }
-//-----------------------------self-balancing bst---------------------------
 
-// Define a node for the AVL tree-based set
-typedef struct SetNode
-{
-    int row, col;
-    int height;
-    struct SetNode *left, *right;
-} SetNode;
-// Function declarations
-SetNode *create_node(int row, int col);
-int get_height(SetNode *node);
-int get_balance(SetNode *node);
-SetNode *right_rotate(SetNode *y);
-SetNode *left_rotate(SetNode *x);
-SetNode *insert_into_set(SetNode *root, int row, int col);
-SetNode *find(SetNode *root, int row, int col);
-SetNode *remove_node(SetNode *root, int row, int col);
-void free_set(SetNode *root);
-SetNode *find_min(SetNode *root);
-int exists_in_set(SetNode *root, int row, int col);
-// Function to create a new node
-SetNode *create_node(int row, int col)
-{
-    SetNode *node = (SetNode *)malloc(sizeof(SetNode));
-    if (!node)
-    {
-        printf("Memory allocation failed for SetNode.\n");
-        exit(1);
-    }
-    node->row = row;
-    node->col = col;
-    node->height = 1;
-    node->left = node->right = NULL;
-    return node;
-}
-// Search for a node in the AVL tree
-SetNode *find(SetNode *root, int row, int col) {
-    if (!root) return NULL;
-
-    if (root->row == row && root->col == col)
-        return root;
-
-    if (row < root->row || (row == root->row && col < root->col))
-        return find(root->left, row, col);
-
-    return find(root->right, row, col);
-}
-
-
-// Function to get the height of a node
-int get_height(SetNode *node)
-{
-    return node ? node->height : 0;
-}
-
-// Function to get balance factor
-int get_balance(SetNode *node)
-{
-    return node ? get_height(node->left) - get_height(node->right) : 0;
-}
-
-// Right rotate
-SetNode *right_rotate(SetNode *y)
-{
-    SetNode *x = y->left;
-    SetNode *T2 = x->right;
-
-    x->right = y;
-    y->left = T2;
-
-    y->height = 1 + (get_height(y->left) > get_height(y->right) ? get_height(y->left) : get_height(y->right));
-    x->height = 1 + (get_height(x->left) > get_height(x->right) ? get_height(x->left) : get_height(x->right));
-
-    return x;
-}
-
-// Left rotate
-SetNode *left_rotate(SetNode *x)
-{
-    SetNode *y = x->right;
-    SetNode *T2 = y->left;
-
-    y->left = x;
-    x->right = T2;
-
-    x->height = 1 + (get_height(x->left) > get_height(x->right) ? get_height(x->left) : get_height(x->right));
-    y->height = 1 + (get_height(y->left) > get_height(y->right) ? get_height(y->left) : get_height(y->right));
-
-    return y;
-}
-
-// Insert into the AVL tree-based set
-SetNode *insert_into_set(SetNode *root, int row, int col)
-{
-    if (!root)
-        return create_node(row, col);
-
-    // Compare (row, col) to maintain ordering
-    if (row < root->row || (row == root->row && col < root->col))
-        root->left = insert_into_set(root->left, row, col);
-    else if (row > root->row || (row == root->row && col > root->col))
-        root->right = insert_into_set(root->right, row, col);
-    else
-        return root; // Duplicate, do nothing
-
-    // Update height
-    root->height = 1 + (get_height(root->left) > get_height(root->right) ? get_height(root->left) : get_height(root->right));
-
-    // Balance the tree
-    int balance = get_balance(root);
-
-    // Left Heavy (Right Rotation)
-    if (balance > 1 && (row < root->left->row || (row == root->left->row && col < root->left->col)))
-        return right_rotate(root);
-
-    // Right Heavy (Left Rotation)
-    if (balance < -1 && (row > root->right->row || (row == root->right->row && col > root->right->col)))
-        return left_rotate(root);
-
-    // Left-Right Case
-    if (balance > 1 && (row > root->left->row || (row == root->left->row && col > root->left->col)))
-    {
-        root->left = left_rotate(root->left);
-        return right_rotate(root);
-    }
-
-    // Right-Left Case
-    if (balance < -1 && (row < root->right->row || (row == root->right->row && col < root->right->col)))
-    {
-        root->right = right_rotate(root->right);
-        return left_rotate(root);
-    }
-
-    return root;
-}
-
-// Search for (row, col) in the set
-int exists_in_set(SetNode *root, int row, int col)
-{
-    if (!root)
-        return 0;
-
-    if (root->row == row && root->col == col)
-        return 1;
-
-    if (row < root->row || (row == root->row && col < root->col))
-        return exists_in_set(root->left, row, col);
-
-    return exists_in_set(root->right, row, col);
-}
-
-// Find the minimum value node in a tree (used for deletion)
-SetNode *find_min(SetNode *root)
-{
-    while (root->left)
-        root = root->left;
-    return root;
-}
-
-// Delete a node from the AVL tree-based set
-SetNode *remove_node(SetNode *root, int row, int col)
-{
-    if (!root)
-        return NULL;
-
-    if (row < root->row || (row == root->row && col < root->col))
-        root->left = remove_node(root->left, row, col);
-    else if (row > root->row || (row == root->row && col > root->col))
-        root->right = remove_node(root->right, row, col);
-    else
-    {
-        if (!root->left || !root->right)
-        {
-            SetNode *temp = root->left ? root->left : root->right;
-            free(root);
-            return temp;
-        }
-        else
-        {
-            SetNode *temp = find_min(root->right);
-            root->row = temp->row;
-            root->col = temp->col;
-            root->right = remove_node(root->right, temp->row, temp->col);
-        }
-    }
-
-    // Update height
-    root->height = 1 + (get_height(root->left) > get_height(root->right) ? get_height(root->left) : get_height(root->right));
-
-    // Balance the tree
-    int balance = get_balance(root);
-
-    // Left Heavy (Right Rotation)
-    if (balance > 1 && get_balance(root->left) >= 0)
-        return right_rotate(root);
-
-    // Right Heavy (Left Rotation)
-    if (balance < -1 && get_balance(root->right) <= 0)
-        return left_rotate(root);
-
-    // Left-Right Case
-    if (balance > 1 && get_balance(root->left) < 0)
-    {
-        root->left = left_rotate(root->left);
-        return right_rotate(root);
-    }
-
-    // Right-Left Case
-    if (balance < -1 && get_balance(root->right) > 0)
-    {
-        root->right = right_rotate(root->right);
-        return left_rotate(root);
-    }
-
-    return root;
-}
-
-// Free the AVL tree
-void free_set(SetNode *root)
-{
-    if (!root)
-        return;
-    free_set(root->left);
-    free_set(root->right);
-    free(root);
-}
-
-
-//----------------------------self balancing bst struct ends--------------------------------
+//----------------------------queue struct ends--------------------------------
 
 typedef struct // Cell struct
 {
@@ -340,8 +112,6 @@ typedef struct // Cell struct
     int **adj_list; // Dependent cells (who depends on me)
     int adj_count; // maybe not useful
     bool is_error;
-    SetNode *adj_set;  // Replaces adj_list
-
     int **rev_adj_list; // Parent cells (who I depend on)
     int rev_adj_count; // maybe not useful
     int in_degree; // Needed for Topological Sort
@@ -502,9 +272,9 @@ void initialize_grid()
             grid[i][j]->value = 0;
             grid[i][j]->formula = NULL; // Empty formula
             grid[i][j]->is_formula = false;
-            // grid[i][j]->adj_list = NULL;
+            grid[i][j]->adj_list = NULL;
             grid[i][j]->adj_count = 0;
-            // grid[i][j]->rev_adj_list = NULL;
+            grid[i][j]->rev_adj_list = NULL;
             grid[i][j]->rev_adj_count = 0;
             grid[i][j]->is_error = false;
             grid[i][j]->in_degree = 0;
@@ -512,12 +282,6 @@ void initialize_grid()
             grid[i][j]->rev_adj_capacity = 0;
         }
     }
-
-    max_row_allocated = rows - 1;
-    max_col_allocated = cols - 1;
-}   
-
-
 }   
 
 void set_cell_value(int row, int col, int value)
@@ -534,20 +298,13 @@ void set_cell_value(int row, int col, int value)
     grid[row][col]->value = value;
     grid[row][col]->is_error = false;
     // printf("%d\n", grid[row][col]->adj_count); // DEBUG STATEMENT
-    printf("DEBUG: grid[%d][%d] adj count is %d\n",row,col,grid[row][col]->adj_count);
     if (grid[row][col]->adj_count > 0)
-    {   
-        printf("before set\n");
-        SetNode *root=grid[row][col]->adj_set;
-        printf("after set\n");
+    {
         recalculate_with_toposort(row, col);
     }
     // Trigger recalculation for dependent cells
 }
 
-void parse_cell_formula(int row,int col,const char *formula){
-     // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
-    char function[6], range[14];
 void set_cell_formula(int row, int col, const char *formula)
 {
     // printf("in set cell formula\n"); // DEBUG STATEMENT
@@ -569,61 +326,6 @@ void set_cell_formula(int row, int col, const char *formula)
 
     // Step 2: Handle range queries (MIN, MAX, SUM, AVG, STDEV)
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
-    sscanf(formula, "%[^()](%[^)])", function, range) == 2){
-    
-//  printf("%s\n",function);
-//     printf("%s\n",range);
-    int start_row, start_col, end_row, end_col;
-    if (!(strcmp(function, "MIN") == 0 || strcmp(function, "MAX") == 0 ||
-        strcmp(function, "SUM") == 0 || strcmp(function, "STDEV") == 0 ||
-        strcmp(function, "AVG") == 0))
-    {
-        // end_time = clock();
-        // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid = 1;
-        return;
-    }
-    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
-    {
-        // end_time = clock();
-        // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
-        return;
-    }
-    if (start_row >= rows || start_col >= cols || end_row >= rows || end_col >= cols)
-    {
-        // end_time = clock();
-        // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
-        return;
-    }
-    
-        // Remove old dependencies before adding new ones
-    remove_old_dependencies(row, col);
-    // printf("start row is %d\n",start_row);
-    // printf("end row is %d\n",end_row);
-    // Add edges from all range cells to the given cell
-    for (int i = start_row; i <= end_row; i++)
-    {
-        for (int j = start_col; j <= end_col; j++)
-
-        {
-            // allocate_row(i);
-            // allocate_col(j);
-            // if (grid[i][j] == NULL)
-            // {
-            //     grid[i][j] = calloc(1, sizeof(Cell));
-            // }
-            add_dependency(i, j, row, col);
-            // add_reverse_dependency(row, col, i, j);
-        }
-    }
-}
-else if (strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')
-{
-    char sleep_param[7];
-    strncpy(sleep_param, formula + 6, strlen(formula) - 7);
-    sleep_param[strlen(formula) - 7] = '\0';
         sscanf(formula, "%[^()](%[^)])", function, range) == 2) // Checks whether it is not SLEEP and if not, breaks into function,range 
     { 
         int start_row, start_col, end_row, end_col;
@@ -662,62 +364,6 @@ else if (strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == '
         strncpy(sleep_param, formula + 6, strlen(formula) - 7);
         sleep_param[strlen(formula) - 7] = '\0'; // terminating null character
 
-    int ref_row, ref_col;
-    if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
-    {
-        // end_time = clock();
-        // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid = 1;
-        return;
-    }
-    if (ref_row >= rows || ref_col >= cols)
-    {
-        // end_time = clock();
-        // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid = 1;
-        return;
-    }
-    // allocate_row(ref_row);
-    // allocate_col(ref_col);
-    // if (grid[ref_row][ref_col] == NULL)
-    // {
-    //     grid[ref_row][ref_col] = calloc(1, sizeof(Cell));
-    // }
-    remove_old_dependencies(row, col);
-    add_dependency(ref_row, ref_col, row, col);
-}
-else
-{
-
-    update_dependencies(row, col, formula);
-}
-}
-
-void set_cell_formula(int row, int col, const char *formula)
-{
-    // printf("in set cell formula\n"); // DEBUG STATEMENT
-    // allocate_row(row);
-    // allocate_col(col);
-
-    // if (grid[row][col] == NULL)
-    // {
-    //     grid[row][col] = calloc(1, sizeof(Cell));
-    // }
-    // printf("%s\n",formula);
-    grid[row][col]->is_error = false;
-    // Step 1: Store old formula before modifying it
-    char old_formula[1];
-    old_formula[0]='\0';
-    if (grid[row][col]->formula!=NULL){
-    
-    char old_formula[strlen(grid[row][col]->formula) + 1];
-
-    strcpy(old_formula, grid[row][col]->formula);
-    old_formula[sizeof(old_formula) - 1] = '\0';}
-
-    
-    bool old_is_formula = grid[row][col]->is_formula;
-    parse_cell_formula(row,col,formula);    
         int ref_row, ref_col;
         if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
         {
@@ -743,8 +389,6 @@ void set_cell_formula(int row, int col, const char *formula)
     {
         cycle_detected = true;
         // Revert dependencies if a cycle is found
-
-        parse_cell_formula(row,col,old_formula);
         update_dependencies(row, col, old_formula);
         grid[row][col]->is_formula = old_is_formula;
         grid[row][col]->is_error = old_error;
@@ -765,12 +409,6 @@ void set_cell_formula(int row, int col, const char *formula)
         printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
     }
     int has_error = 0;
-    // if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
-    // {
-    //     for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
-    //     {
-    //         int parent_row = grid[row][col]->rev_adj_list[k][0];
-    //         int parent_col = grid[row][col]->rev_adj_list[k][1];
     if (grid[row][col]->rev_adj_count > 0)
     {
         for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
@@ -778,13 +416,13 @@ void set_cell_formula(int row, int col, const char *formula)
             int parent_row = grid[row][col]->rev_adj_list[k][0];
             int parent_col = grid[row][col]->rev_adj_list[k][1];
 
-    //         if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
-    //         {
-    //             has_error = 1;
-    //             break;
-    //         }
-    //     }
-    // }
+            if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
+            {
+                has_error = 1;
+                break;
+            }
+        }
+    }
 
     // Step 6: Update value or mark as "ERR"
     if (has_error)
@@ -1393,7 +1031,7 @@ int stddev_range(const char *range)
 
 void bfs(int start_row, int start_col)
 {
-    // Step 1: Allocate dynamic memory for BFS
+    // Step 1: Allocate dynamic memory for affected cells
     ArrayQueue *queue = create_queue();
 
     // Allocate visited array dynamically to prevent stack overflow
@@ -1405,94 +1043,50 @@ void bfs(int start_row, int start_col)
     }
 
     // Initialize queue with the start cell
-    enqueue(queue, start_row, start_col);
-    grid[start_row][start_col]->in_degree = 0; // Initialize in-degree for start cell
 
+    enqueue(queue, start_row, start_col);
+    grid[start_row][start_col]->in_degree = 0; // Initialize in_degree for start cell
     while (!is_empty(queue))
     {
-        int row, col;
+
+        int row;
+        int col;
         dequeue(queue, &row, &col);
 
-        if (!grid[row][col])
-        {
-            printf("Skipping NULL cell at [%d, %d]\n", row, col);
-            continue;
-        }
+        // printf("loda Processing %d %d\n", row, col);
 
         Cell *cell = grid[row][col];
-
-        // Avoid revisiting nodes
-        if (visited[row * cols + col])
+        if (visited[row * cols + col] == 1)
         {
             continue;
         }
         visited[row * cols + col] = 1;
 
-        // Step 2: Visit all children using in-order traversal of `adj_set`
-        SetNode *root = cell->adj_set;
-        if (!root) continue;
+        // Reset the subgraph in_degree before updating it
 
-        // Dynamic stack for in-order traversal
-        int stack_capacity = 2;
-        SetNode **stack = (SetNode **)malloc(stack_capacity * sizeof(SetNode *));
-        if (!stack)
+        // Step 2: Visit all children (outgoing edges)
+        for (int i = 0; i < cell->adj_count; i++)
         {
-            printf("Memory allocation failed for stack\n");
-            exit(1);
-        }
+            int dep_row = cell->adj_list[i][0];
+            int dep_col = cell->adj_list[i][1];
 
-        int top = -1;
-        SetNode *current = root;
+            // Update the subgraph in_degree inside the struct
 
-        while (current || top != -1)
-        {
-            // Traverse left subtree first
-            while (current)
+            grid[dep_row][dep_col]->in_degree = 0; // Update field in struct
+            // printf("indegree mkc %d\n", grid[dep_row][dep_col]->in_degree);
+
+            // Step 3: Add child to queue if not visited
+            if (!visited[dep_row * cols + dep_col])
             {
-                // Resize stack if needed
-                if (top + 1 >= stack_capacity)
-                {
-                    stack_capacity *= 2;
-                    stack = (SetNode **)realloc(stack, stack_capacity * sizeof(SetNode *));
-                    if (!stack)
-                    {
-                        printf("Memory reallocation failed for stack\n");
-                        exit(1);
-                    }
-                }
-                stack[++top] = current;
-                current = current->left;
+
+                enqueue(queue, dep_row, dep_col);
             }
-
-            // Process node
-            current = stack[top--];
-            int dep_row = current->row;
-            int dep_col = current->col;
-
-            if (grid[dep_row][dep_col])
-            {
-                grid[dep_row][dep_col]->in_degree = 0; // Reset in-degree
-
-                // Step 3: Add child to queue if not visited
-                if (!visited[dep_row * cols + dep_col])
-                {
-                    enqueue(queue, dep_row, dep_col);
-                }
-            }
-
-            // Move to right subtree
-            current = current->right;
         }
-
-        free(stack); // Free dynamically allocated stack
     }
-
     // Free dynamically allocated memory
     free(visited);
     free_queue(queue);
 }
-
-
 bool bfs_cycle_check(int start_row, int start_col)
 {
     // printf("Checking for cycle using BFS...\n"); // DEBUG STATEMENT
@@ -1513,6 +1107,7 @@ bool bfs_cycle_check(int start_row, int start_col)
 void compute_in_degree(int start_row, int start_col)
 {
     // Step 1: Initialize BFS structures
+    // printf("Computing subgraph in_degree...\n"); // DEBUG STATEMENT
     bfs(start_row, start_col);
     ArrayQueue *queue = create_queue();
 
@@ -1525,87 +1120,43 @@ void compute_in_degree(int start_row, int start_col)
     }
 
     // Initialize queue with the start cell
-    enqueue(queue, start_row, start_col);
-    grid[start_row][start_col]->in_degree = 0; // Initialize in-degree for start cell
 
+    enqueue(queue, start_row, start_col);
+    grid[start_row][start_col]->in_degree = 0; // Initialize in_degree for start cell
     while (!is_empty(queue))
     {
         int row, col;
         dequeue(queue, &row, &col);
 
-        // Check for NULL before accessing
-        if (!grid[row][col])
-        {
-            printf("Skipping NULL cell at [%d, %d]\n", row, col);
-            continue;
-        }
+        // printf("loda Processing %d %d\n", row, col); // DEBUG STATEMENT
 
         Cell *cell = grid[row][col];
-
-        // Avoid revisiting cells
-        if (visited[row * cols + col])
+        if (visited[row * cols + col] == 1)
         {
             continue;
         }
         visited[row * cols + col] = 1;
 
-        // Step 2: Visit all children using in-order traversal of `adj_set`
-        SetNode *root = cell->adj_set;
-        if (!root) continue;
+        // Reset the subgraph in_degree before updating it
 
-        // Initialize stack for iterative in-order traversal
-        int stack_capacity = 2;
-        SetNode **stack = (SetNode **)malloc(stack_capacity * sizeof(SetNode *));
-        if (!stack)
+        // Step 2: Visit all children (outgoing edges)
+        for (int i = 0; i < grid[row][col]->adj_count; i++)
         {
-            printf("Memory allocation failed for stack\n");
-            exit(1);
-        }
+            int dep_row = grid[row][col]->adj_list[i][0];
+            int dep_col = grid[row][col]->adj_list[i][1];
 
-        int top = -1;
-        SetNode *current = root;
+            // Update the subgraph in_degree inside the struct
 
-        while (current || top != -1)
-        {
-            // Traverse left subtree first
-            while (current)
+            grid[dep_row][dep_col]->in_degree++; // Update field in struct
+            // printf("indegree mkc %d\n", grid[dep_row][dep_col]->in_degree); // DEBUG STATEMENT
+
+            // Step 3: Add child to queue if not visited
+            if (!visited[dep_row * cols + dep_col])
             {
-                // Resize stack if needed
-                if (top + 1 >= stack_capacity)
-                {
-                    stack_capacity *= 2;
-                    stack = (SetNode **)realloc(stack, stack_capacity * sizeof(SetNode *));
-                    if (!stack)
-                    {
-                        printf("Memory reallocation failed for stack\n");
-                        exit(1);
-                    }
-                }
-                stack[++top] = current;
-                current = current->left;
+
+                enqueue(queue, dep_row, dep_col);
             }
-
-            // Process node
-            current = stack[top--];
-            int dep_row = current->row;
-            int dep_col = current->col;
-
-            if (grid[dep_row][dep_col])
-            {
-                grid[dep_row][dep_col]->in_degree++; // Update in-degree
-
-                // Step 3: Add child to queue if not visited
-                if (!visited[dep_row * cols + dep_col])
-                {
-                    enqueue(queue, dep_row, dep_col);
-                }
-            }
-
-            // Move to right subtree
-            current = current->right;
         }
-
-        free(stack); // Free dynamically allocated stack
     }
 
     // Free dynamically allocated memory
@@ -1616,194 +1167,110 @@ void compute_in_degree(int start_row, int start_col)
 void recalculate_with_toposort(int start_row, int start_col)
 {
     // Step 1: Identify affected subgraph using BFS
+    // bfs(start_row, start_col);
+    // printf("fgghkhl"); // DEBUG STATEMENT
+    // bfs(start_row, start_col);
     compute_in_degree(start_row, start_col);
-
-    // Step 2: Initialize queue
-    
+    // Step 2: Initialize queue and track processed nodes
     ArrayQueue *queue = create_queue();
+
+    // Step 3: Start with Only `start_row, start_col`
     enqueue(queue, start_row, start_col);
 
+    // Step 4: Process the queue in topological order
     bool has_error = false;
-
-    // Step 3: Process the queue in topological order
     while (!is_empty(queue))
     {
         int row, col;
-        printf("before queue\n");
         dequeue(queue, &row, &col);
-
-        // 🚨 Check if grid[row][col] exists
-        if (!grid[row][col])
-        {
-            printf("Skipping NULL cell at [%d, %d]\n", row, col);
-            continue;
-        }
-        
-        printf("Processing cell [%d, %d]\n", row, col);
+        // printf("hihg"); // DEBUG STATEMENT
+        // printf("Processing %d %d\n", row, col); // DEBUG STATEMENT
         grid[row][col]->is_error = false;
 
+        // Step 5: Check for errors (propagate "ERR" from parents)
+        if (!has_error){
+        if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
+        {
+            for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
+            {
+                int parent_row = grid[row][col]->rev_adj_list[k][0];
+                int parent_col = grid[row][col]->rev_adj_list[k][1];
 
-        // Step 5: Update value or mark as "ERR"
+                if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
+                {
+                    has_error = true;
+                    break;
+                }
+            }
+        }
+    }
+        // Step 6: Update value or mark as "ERR"
         if (has_error)
         {
-            printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1);
+            printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
             grid[row][col]->is_error = true;
         }
         else
         {
-            printf("DEBUG: Evaluating formula for [%d, %d]\n", row, col);
+            // printf("DEBUG: Recalculating [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
             grid[row][col]->value = evaluate_formula(row, col);
-            if (grid[row][col]->is_error)
-            {
-                has_error = true;
+            if (grid[row][col]->is_error){
+                has_error=true;
             }
         }
 
-        // Step 6: Process children using In-Order Traversal of `adj_set`
-        printf("before set in topo\n");
-        SetNode *root = grid[row][col]->adj_set;
-        if (root)
+        // Step 7: Process children
+        // printf("%d\n",affected_size);
+        for (int k = 0; k < grid[row][col]->adj_count; k++)
         {
-            printf("Traversing adj_set for [%d, %d]\n", row, col);
+            int dep_row = grid[row][col]->adj_list[k][0];
+            int dep_col = grid[row][col]->adj_list[k][1];
+            // printf("Processing in topo %d %d\n", dep_row, dep_col); // DEBUG STATEMENT
+            // printf("indegree %d\n", grid[dep_row][dep_col]->in_degree); // DEBUG STATEMENT
 
-            int stack_capacity = 2;
-            SetNode **stack = (SetNode **)malloc(stack_capacity * sizeof(SetNode *));
-            if (!stack)
+            grid[dep_row][dep_col]->in_degree--;
+            if (grid[dep_row][dep_col]->in_degree == 0)
             {
-                printf("Memory allocation failed for stack\n");
-                exit(1);
+                enqueue(queue, dep_row, dep_col);
             }
-
-            int top = -1;
-            SetNode *current = root;
-
-            while (current || top != -1)
-            {
-                while (current)
-                {
-                    // 🚨 Resize stack if needed
-                    if (top + 1 >= stack_capacity)
-                    {
-                        stack_capacity *= 2;
-                        printf("before stack allocation\n");
-                        stack = (SetNode **)realloc(stack, stack_capacity * sizeof(SetNode *));
-                        printf("after stack allocation\n");
-                        if (!stack)
-                        {
-                            printf("Memory reallocation failed for stack\n");
-                            exit(1);
-                        }
-                    }
-                    stack[++top] = current;
-                    current = current->left;
-                }
-
-                // Process node
-                current = stack[top--];
-                int dep_row = current->row;
-                int dep_col = current->col;
-
-                if (grid[dep_row][dep_col])
-                {
-                    printf("Reducing in-degree of [%d, %d]\n", dep_row, dep_col);
-                    grid[dep_row][dep_col]->in_degree--;
-
-                    if (grid[dep_row][dep_col]->in_degree == 0)
-                    {
-                        enqueue(queue, dep_row, dep_col);
-                    }
-                }
-
-                current = current->right;
-            }
-
-            free(stack);
-        }
-        else
-        {
-            printf("No adj_set for [%d, %d]\n", row, col);
         }
     }
 
-    // Step 7: Free queue
+    // // Step 8: Reset in_degree for all affected cells
+    // for (int i = 0; i < affected_size; i++) {
+    //     affected_cells[i].in_degree = 0;
+    // }
+
+    // Step 9: Free memory (Only Free Affected Cells)
+
     free_queue(queue);
 }
 
 void remove_old_dependencies(int row, int col)
 {
-    if (!grid[row][col] || !grid[row][col]->formula || !grid[row][col]->is_formula)
+    if (grid[row][col] == NULL)
         return;
 
-    // ✅ Allocate memory for formula copy dynamically
-    char *formula_copy = (char *)malloc(strlen(grid[row][col]->formula) + 1);
-    if (!formula_copy)
+    // Step 1: Loop through parents and remove this cell from their adj_list
+    for (int i = 0; i < grid[row][col]->rev_adj_count; i++)
     {
-        printf("Memory allocation failed for formula copy.\n");
-        exit(1);
-    }
-    strcpy(formula_copy, grid[row][col]->formula);
+        int parent_row = grid[row][col]->rev_adj_list[i][0];
+        int parent_col = grid[row][col]->rev_adj_list[i][1];
 
-    char function[10], range[20];
-
-    // Handle Range-Based Functions like MIN, MAX, SUM, etc.
-    if ((!(strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')) &&
-        sscanf(formula_copy, "%[^()](%[^)])", function, range) == 2)
-    {
-        int start_row, start_col, end_row, end_col;
-
-        // Check if function is valid
-        if (!(strcmp(function, "MIN") == 0 || strcmp(function, "MAX") == 0 ||
-              strcmp(function, "SUM") == 0 || strcmp(function, "STDEV") == 0 ||
-              strcmp(function, "AVG") == 0))
+        if (grid[parent_row][parent_col] != NULL)
         {
-            free(formula_copy);
-            return;
-        }
-
-        // Parse range and validate bounds
-        if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
-        {
-            free(formula_copy);
-            return;
-        }
-
-        if (start_row >= rows || start_col >= cols || end_row >= rows || end_col >= cols)
-        {
-            free(formula_copy);
-            return;
-        }
-
-        // Remove dependencies from all range cells
-        for (int i = start_row; i <= end_row; i++)
-        {
-            for (int j = start_col; j <= end_col; j++)
+            Cell *parent = grid[parent_row][parent_col];
+            // printf("DEBUG: Removing edge from [%d, %d] → [%d, %d]\n", parent_row + 1, parent_col + 1, row + 1, col + 1);
+            int new_count = 0;
+            for (int j = 0; j < parent->adj_count; j++)
             {
-                if (grid[i][j])
+                if (parent->adj_list[j][0] != row || parent->adj_list[j][1] != col)
                 {
-                    grid[i][j]->adj_set = remove_node(grid[i][j]->adj_set, row, col);
-                    grid[i][j]->adj_count--;
+                    parent->adj_list[new_count][0] = parent->adj_list[j][0];
+                    parent->adj_list[new_count][1] = parent->adj_list[j][1];
+                    new_count++;
                 }
             }
-        }
-    }
-    // Handle `SLEEP()` Function
-    else if (strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')
-    {
-        char sleep_param[10];
-        strncpy(sleep_param, formula_copy + 6, strlen(formula_copy) - 7);
-        sleep_param[strlen(formula_copy) - 7] = '\0';
-
-        int ref_row, ref_col;
-        if (!parse_cell_reference(sleep_param, &ref_row, &ref_col) || ref_row >= rows || ref_col >= cols)
-        {
-            free(formula_copy);
-            return;
-        }
-
-        if (grid[ref_row][ref_col])
-        {
-            grid[ref_row][ref_col]->adj_set = remove_node(grid[ref_row][ref_col]->adj_set, row, col);
-            grid[ref_row][ref_col]->adj_count--;
 
             parent->adj_count = new_count;
 
@@ -1815,44 +1282,39 @@ void remove_old_dependencies(int row, int col)
             }
         }
     }
-    // Handle Standard Formulas (e.g., A1+B2*C3)
-    else
-    {
-        char *token = strtok(formula_copy, "+-*/");
-        while (token)
-        {
-            int parent_row, parent_col;
-            if (parse_cell_reference(token, &parent_row, &parent_col))
-            {
-                
-                
-                grid[parent_row][parent_col]->adj_set = remove_node(grid[parent_row][parent_col]->adj_set, row, col);
-                grid[parent_row][parent_col]->adj_count--;
-                
-            }
-            token = strtok(NULL, "+-*/");
-        }
-    }
 
-    // Free dynamically allocated memory
-    free(formula_copy);
+    // Step 2: Clear reverse adjacency list for this cell
+    free(grid[row][col]->rev_adj_list);
+    grid[row][col]->rev_adj_list = NULL;
+    grid[row][col]->rev_adj_count = 0;
+    grid[row][col]->rev_adj_capacity = 2; // Reset capacity to a small default value
 }
-
 
 void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
 
     Cell *from_cell = grid[from_row][from_col];
 
-    if (!find(from_cell->adj_set, to_row, to_col))  // Avoid duplicates
+    // Allocate or expand adjacency list using exponential growth
+    if (from_cell->adj_count == 0)
     {
-        from_cell->adj_set = insert_into_set(from_cell->adj_set, to_row, to_col);
-        from_cell->adj_count++;
-        // printf("DEBUG: Added Edge");
+        from_cell->adj_list = malloc(2 * sizeof(int *)); // Initial allocation (size 2)
+        from_cell->adj_capacity = 2;
+    }
+    else if (from_cell->adj_count >= from_cell->adj_capacity)
+    {
+        from_cell->adj_capacity *= 2; // Double the capacity
+        from_cell->adj_list = realloc(from_cell->adj_list, from_cell->adj_capacity * sizeof(int *));
     }
     
-}
+    // Allocate memory for new dependency
+    from_cell->adj_list[from_cell->adj_count] = malloc(2 * sizeof(int));
+    from_cell->adj_list[from_cell->adj_count][0] = to_row;
+    from_cell->adj_list[from_cell->adj_count][1] = to_col;
+    from_cell->adj_count++;
 
+    // printf("DEBUG: Added edge from [%d, %d] → [%d, %d]\n", from_row + 1, from_col + 1, to_row + 1, to_col + 1);
+}
 
 void add_reverse_dependency(int child_row, int child_col, int parent_row, int parent_col)
 {
@@ -1903,7 +1365,7 @@ void update_dependencies(int row, int col, const char *formula)
         if (parse_cell_reference(token, &ref_row, &ref_col))
         {
             add_dependency(ref_row, ref_col, row, col);         // Adds to adj_list
-            // add_reverse_dependency(row, col, ref_row, ref_col); // Adds to rev_adj_list
+            add_reverse_dependency(row, col, ref_row, ref_col); // Adds to rev_adj_list
         }
         token = strtok(NULL, "+-*/");
     }
