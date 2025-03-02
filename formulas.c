@@ -68,7 +68,6 @@ void adding_removing_edge(int row,int col,const char *formula)
         char sleep_param[7];
         strncpy(sleep_param, formula + 6, strlen(formula) - 7);
         sleep_param[strlen(formula) - 7] = '\0'; // terminating null character
-
         int ref_row, ref_col;
         if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
         {
@@ -86,6 +85,7 @@ void adding_removing_edge(int row,int col,const char *formula)
     else
     {
         update_dependencies(row, col, formula);
+        // printf("hi");
     }
 }
 

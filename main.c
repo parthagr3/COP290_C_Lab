@@ -162,7 +162,24 @@ void handle_command(const char *command)
                 char sleep_param[11]; // Buffer to hold the parameter inside SLEEP()
                 strncpy(sleep_param, value_or_formula + 6, strlen(value_or_formula) - 7);
                 sleep_param[strlen(value_or_formula) - 7] = '\0';     // Null-terminate the extracted value
-                if (isdigit(sleep_param[0]) || sleep_param[0] == '-') // Direct number case
+                bool is_number = true;
+                for (int i = 0; sleep_param[i] != '\0'; i++)
+                {
+                    if (i==0)
+                    {
+                        if(!isdigit(sleep_param[i]) && sleep_param[i] != '-')
+                        {
+                            is_number = false;
+                            break;
+                        }
+                    }
+                    else if(!isdigit(sleep_param[i]))
+                    {
+                        is_number=false;
+                        break;
+                    }
+                }
+                if (is_number) // Direct number case
                 {
                     int halt = atoi(sleep_param);
                     clock_t temp = clock();
@@ -189,26 +206,44 @@ void handle_command(const char *command)
                         invalid = true;
                         return;
                     }
+                    if(strlen(sleep_param)>=7)
+                    {
+                        invalid=true;
+                        return;
+                    }
+                    for(int i=0;sleep_param[i]!='\0';i++)
+                    {
+                        if(!isupper(sleep_param[i]) && !isdigit(sleep_param[i]))
+                        {
+                            invalid=true;
+                            return;
+                        }
+                    }
                     set_cell_formula(row, col, value_or_formula);
                 }
             }
             else
             {
                 // Step 2: Check if value_or_formula is a pure number
-                int is_number = 1;
+                bool is_number = true;
+                if(!isupper(value_or_formula[0]) && !isdigit(value_or_formula[0]) && value_or_formula[0]!='-')
+                {
+                    invalid=true;
+                    return;
+                }
                 for (int i = 0; value_or_formula[i] != '\0'; i++)
                 {
                     if (i==0)
                     {
                         if(!isdigit(value_or_formula[i]) && value_or_formula[i] != '-')
                         {
-                            is_number = 0;
+                            is_number = false;
                             break;
                         }
                     }
                     else if(!isdigit(value_or_formula[i]))
                     {
-                        is_number=0;
+                        is_number = false;
                         break;
                     }
                 }
@@ -263,11 +298,15 @@ void handle_command(const char *command)
                             if (i == 0 || last_was_operator) {
                                 last_was_operator = false;  // Next character should be a digit
                                 last_sign = true;
-
                             } else {
                                 count++;
                                 if (count > 1) {
                                     invalid = true;
+                                    return;
+                                }
+                                if(i==1 && last_sign==true)
+                                {
+                                    invalid=true;
                                     return;
                                 }
                                 last_was_operator = true;  // '-' acts as an operator here
