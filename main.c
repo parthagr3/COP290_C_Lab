@@ -121,9 +121,16 @@ void handle_command(const char *command)
     }
     else if (strchr(command, '=') != NULL)
     {
-        char* equal_pos = strchr(command, '='); // Pointer to the position of '='
-        char* formula = equal_pos + 1;          // Pointer to the formula part
-        if(strlen(formula)>=21){
+        char *equal_pos = strchr(command, '='); // Pointer to the position of '='
+        char *formula = equal_pos + 1;          // Pointer to the formula part
+        if (strlen(formula) >= 21)
+        
+        {
+            invalid = true;
+            return;
+        }
+        if(strlen(command)-strlen(equal_pos)>=7)
+        {
             invalid = true;
             return;
         }
