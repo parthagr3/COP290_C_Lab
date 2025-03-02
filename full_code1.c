@@ -81,7 +81,7 @@ void dequeue(ArrayQueue *queue, int *row, int *col)
 {
     if (is_empty(queue))
     {
-        printf("Queue is empty!\n");
+        printf("Queue is empty!\n"); // Debug Statement 
         exit(EXIT_FAILURE);
     }
 
@@ -332,41 +332,39 @@ void free_set(SetNode *root)
 
 //----------------------------self balancing bst struct ends--------------------------------
 
-typedef struct
+typedef struct // Cell struct
 {
     int value;
     char* formula;
     bool is_formula;
     int **adj_list; // Dependent cells (who depends on me)
-    int adj_count;
+    int adj_count; // maybe not useful
     bool is_error;
     SetNode *adj_set;  // Replaces adj_list
 
     int **rev_adj_list; // Parent cells (who I depend on)
-    int rev_adj_count;
+    int rev_adj_count; // maybe not useful
     int in_degree; // Needed for Topological Sort
-    int adj_capacity;
-    int rev_adj_capacity;
+    int adj_capacity; // again maybe not useful
+    int rev_adj_capacity; // maybe not useful
 } Cell;
+
 int REF_ROW = 0;
 int REF_COL = 0;
-int flag = 0;
+int flag = 0; // can be converted to bool too, kept track for disable_output and enable_output
 int prev_flag = 0;
-int invalid = 0;
-int unrecognise = 0;
-int invalid_range = 0;
-int cycle_detected = 0;
+bool invalid = false;
+bool unrecognise = false;
+bool invalid_range = false;
+bool cycle_detected = false;
 clock_t start_time;
 clock_t end_time;
 Cell ***grid;                                     // 2D array of pointers (rows and cells)
 int rows, cols;                                   // Grid dimensions
 int view_row = 0, view_col = 0;                   // Current visible window
-int max_row_allocated = 0, max_col_allocated = 0; // Maximum allocated rows and columns
 
 void initialize_grid();
 void display_grid();
-// void allocate_row(int row);
-// void allocate_col(int col);
 void handle_command(const char *command);
 void set_cell_value(int row, int col, int value);
 void set_cell_formula(int row, int col, const char *formula);
@@ -375,18 +373,18 @@ int parse_cell_reference(const char *cell_ref, int *row, int *col);
 void free_grid();
 int parse_range(const char *range, int *start_row, int *start_col, int *end_row, int *end_col);
 void compute_range_values(int start_row, int start_col, int end_row, int end_col,
-                          long int *min_value, long int *max_value, int *sum, int *count);
+                          long int *min_value, long int *max_value, long int *sum, int *count);
 int min_range(const char *range);
 int max_range(const char *range);
 int sum_range(const char *range);
 int avg_range(const char *range);
-int stddev_range(const char *range);
+int stddev_range(const char *range); // range functions
 void bfs(int row, int col);
 void compute_in_degree(int start_row, int start_col);
 void recalculate_with_toposort(int start_row, int start_col);
 void remove_old_dependencies(int row, int col);
 void add_dependency(int from_row, int from_col, int to_row, int to_col);
-void add_reverse_dependency(int child_row, int child_col, int parent_row, int parent_col);
+void add_reverse_dependency(int child_row, int child_col, int parent_row, int parent_col); // can be removed
 void update_dependencies(int row, int col, const char *formula);
 bool bfs_cycle_check(int start_row, int start_col);
 
@@ -394,7 +392,7 @@ int main(int argc, char *argv[])
 {
     if (argc != 3)
     {
-        printf("Usage: %s <rows> <columns>\n", argv[0]);
+        printf("Invalid Arguments\n");
         return 1;
     }
 
@@ -409,7 +407,7 @@ int main(int argc, char *argv[])
 
     initialize_grid();
 
-    char command[256];
+    char command[30]; // Max command length can be around 25-30 characters
     while (1)
     {
         if (!flag)
@@ -443,20 +441,21 @@ int main(int argc, char *argv[])
         {
             printf("[%.1f] (Cycle Detected) > ", sleep_time);
         }
-        invalid = 0;
-        unrecognise = 0;
-        invalid_range = 0;
-        cycle_detected = 0;
+        invalid = false;
+        unrecognise = false;
+        invalid_range = false;
+        cycle_detected = false;
         if (!fgets(command, sizeof(command), stdin))
         {
             break;
-        }
+        } // Read command from stdin and checks whether command is in size of command buffer
 
         command[strcspn(command, "\n")] = '\0'; // Remove trailing newline
         if (strcmp(command, "q") == 0)
         {
             break;
         }
+
         start_time = clock();
         handle_command(command);
         end_time = clock();
@@ -519,25 +518,18 @@ void initialize_grid()
 }   
 
 
+}   
 
 void set_cell_value(int row, int col, int value)
 {
     // printf("in set_value\n"); // DEBUG STATEMENT
-    // allocate_row(row);
-    // allocate_col(col);
-
-    // if (grid[row][col] == NULL)
-    // {
-    //     grid[row][col] = calloc(1, sizeof(Cell));
-    // }
-
     // If the cell previously had a formula, remove dependencies
     if (grid[row][col]->is_formula)
     {
         remove_old_dependencies(row, col);
         grid[row][col]->is_formula = false;
     }
-    grid[row][col]->formula=NULL;
+    grid[row][col]->formula=NULL; // Because we are assigning a value instead of formula
     // Assign the new value
     grid[row][col]->value = value;
     grid[row][col]->is_error = false;
@@ -556,6 +548,26 @@ void set_cell_value(int row, int col, int value)
 void parse_cell_formula(int row,int col,const char *formula){
      // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
     char function[6], range[14];
+void set_cell_formula(int row, int col, const char *formula)
+{
+    // printf("in set cell formula\n"); // DEBUG STATEMENT
+    // printf("%s\n",formula); // DEBUG STATEMENT
+    bool old_error = grid[row][col]->is_error;
+    grid[row][col]->is_error = false; // Can change maybe later --- used for resetting error flag
+
+    // Step 1: Store old formula before modifying it
+    char old_formula[1]; // Assuming it was a value before or had nothing in it
+    old_formula[0]='\0';
+    if (grid[row][col]->formula!=NULL)
+    {
+        char old_formula[strlen(grid[row][col]->formula) + 1]; // Buffer to store old formula
+        strcpy(old_formula, grid[row][col]->formula);
+        old_formula[sizeof(old_formula) - 1] = '\0'; 
+    }
+    char function[6], range[14];
+    bool old_is_formula = grid[row][col]->is_formula;
+
+    // Step 2: Handle range queries (MIN, MAX, SUM, AVG, STDEV)
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
     sscanf(formula, "%[^()](%[^)])", function, range) == 2){
     
@@ -612,6 +624,43 @@ else if (strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == '
     char sleep_param[7];
     strncpy(sleep_param, formula + 6, strlen(formula) - 7);
     sleep_param[strlen(formula) - 7] = '\0';
+        sscanf(formula, "%[^()](%[^)])", function, range) == 2) // Checks whether it is not SLEEP and if not, breaks into function,range 
+    { 
+        int start_row, start_col, end_row, end_col;
+        if (!(strcmp(function, "MIN") == 0 || strcmp(function, "MAX") == 0 ||
+              strcmp(function, "SUM") == 0 || strcmp(function, "STDEV") == 0 ||
+              strcmp(function, "AVG") == 0)) // Checks that if function matches one of these --- if not, invalid is set
+        {
+            invalid = true;
+            return;
+        }
+        if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+        {
+            invalid_range = true; // if parsing returned false, invalid range is set
+            return;
+        }
+        if (start_row >= rows || start_col >= cols || end_row >= rows || end_col >= cols)
+        {
+            invalid_range = true; // checks that given formula is within the grid
+            return;
+        }
+        // Remove old dependencies before adding new ones
+        remove_old_dependencies(row, col);
+        // Add edges from all range cells to the given cell
+        for (int i = start_row; i <= end_row; i++)
+        {
+            for (int j = start_col; j <= end_col; j++)
+            {
+                add_dependency(i, j, row, col);
+                add_reverse_dependency(row, col, i, j);
+            }
+        }
+    }
+    else if (strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')') // if SLEEP function
+    {
+        char sleep_param[7];
+        strncpy(sleep_param, formula + 6, strlen(formula) - 7);
+        sleep_param[strlen(formula) - 7] = '\0'; // terminating null character
 
     int ref_row, ref_col;
     if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
@@ -669,38 +718,47 @@ void set_cell_formula(int row, int col, const char *formula)
     
     bool old_is_formula = grid[row][col]->is_formula;
     parse_cell_formula(row,col,formula);    
+        int ref_row, ref_col;
+        if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
+        {
+            invalid = true;  // if invalid cell passed in sleep function
+            return;
+        }
+        if (ref_row >= rows || ref_col >= cols)
+        {
+            invalid = true; // checks that given cell is within the grid
+            return;
+        }
+        remove_old_dependencies(row, col);
+        add_dependency(ref_row, ref_col, row, col);
+    }
+    else
+    {
+        update_dependencies(row, col, formula);
+    }
     grid[row][col]->is_formula = true;
 
-    // Step 3: Identify affected subgraph using BFS
-    // printf("in\n");
-    // clock_t start_time = clock();
-    // // bfs(row, col);
-    // clock_t end_time = clock();
-    // printf("time taken for bfs %f\n", (float)(end_time - start_time) / CLOCKS_PER_SEC); // DEBUG STATEMENT
-
-    // Step 4: Detect cycles in the affected subgraph using BFS cycle check
+    // Step 3: Detect cycles using BFS
     if (bfs_cycle_check(row, col))
     {
-        cycle_detected = 1;
+        cycle_detected = true;
         // Revert dependencies if a cycle is found
 
         parse_cell_formula(row,col,old_formula);
+        update_dependencies(row, col, old_formula);
         grid[row][col]->is_formula = old_is_formula;
-
+        grid[row][col]->is_error = old_error;
         return;
     }
 
-    // Step 5: Store new formula only after confirming no cycle
-    // printf("formula is %s\n",formula);
-    // printf("%ld\n",strlen(formula));
-    grid[row][col]->formula = (char *)malloc((strlen(formula) + 1)*sizeof(char));
+    // Step 4: Store new formula only after confirming no cycle
+    // printf("formula is %s\n",formula); // DEBUG STATEMENT
+    grid[row][col]->formula = (char *)malloc((strlen(formula) + 1)*sizeof(char)); // MEMORY LEAK??
     strcpy(grid[row][col]->formula, formula);
-    // grid[row][col]->formula[sizeof(grid[row][col]->formula) - 1] = '\0';
     // printf("%ld\n",strlen(grid[row][col]->formula));
-    // printf("%s\n",grid[row][col]->formula);
-    grid[row][col]->is_formula = true;
+    // printf("%s\n",grid[row][col]->formula); // DEBUG STATEMENT
 
-    // Step 6: Evaluate the formula and check for "ERR"
+    // Step 5: Evaluate the formula and check for "ERR"
     grid[row][col]->value = evaluate_formula(row, col);
     if (grid[row][col]->is_error)
     {
@@ -713,6 +771,12 @@ void set_cell_formula(int row, int col, const char *formula)
     //     {
     //         int parent_row = grid[row][col]->rev_adj_list[k][0];
     //         int parent_col = grid[row][col]->rev_adj_list[k][1];
+    if (grid[row][col]->rev_adj_count > 0)
+    {
+        for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
+        {
+            int parent_row = grid[row][col]->rev_adj_list[k][0];
+            int parent_col = grid[row][col]->rev_adj_list[k][1];
 
     //         if (grid[parent_row][parent_col] && grid[parent_row][parent_col]->is_error)
     //         {
@@ -725,7 +789,6 @@ void set_cell_formula(int row, int col, const char *formula)
     // Step 6: Update value or mark as "ERR"
     if (has_error)
     {
-        // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
         grid[row][col]->is_error = true;
     }
 
@@ -754,16 +817,12 @@ int evaluate_formula(int row, int col)
         int start_row, start_col, end_row, end_col;
         if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-            invalid_range = 1;
+            invalid_range = true;
             return 0;
         }
         if (start_row >= rows || start_col >= cols || end_row >= rows || end_col >= cols)
         {
-            end_time = clock();
-            sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-            invalid_range = 1;
+            invalid_range = true;
             return 0;
         }
         if (strcmp(function, "MIN") == 0)
@@ -800,16 +859,12 @@ int evaluate_formula(int row, int col)
         int ref_row, ref_col;
         if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
         {
-            // end_time = clock();
-            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-            invalid = 1;
+            invalid = true;
             return 0;
         }
         if (ref_row >= rows || ref_col >= cols)
         {
-            // end_time = clock();
-            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-            invalid = 1;
+            invalid = true;
             return 0;
         }
         if (grid[ref_row][ref_col]->is_error)
@@ -818,7 +873,7 @@ int evaluate_formula(int row, int col)
             return 0;
         }
         int halt = 0;
-        halt = (grid[ref_row][ref_col] != NULL) ? grid[ref_row][ref_col]->value : 0;
+        halt = grid[ref_row][ref_col]->value;
         clock_t temp = clock();
         while (1)
         {
@@ -830,7 +885,6 @@ int evaluate_formula(int row, int col)
         }
         return halt;
     }
-    // clock_t temp = clock();
     int result = 0, value = 0;
     char last_operator = '+'; // Default to addition if no operator found
     char *ptr = formula_copy;
@@ -841,28 +895,24 @@ int evaluate_formula(int row, int col)
 
         if (isalpha(*ptr))
         {
-            char ref[10];
+            char ref[7];
             int ref_row, ref_col, i = 0;
 
             while (isalpha(*ptr) || isdigit(*ptr))
             {
                 ref[i++] = *ptr++;
             }
-            ref[i] = '\0';
+            ref[i] = '\0'; // stored the cell string in ref
             if (!(parse_cell_reference(ref, &ref_row, &ref_col)))
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true; // invalid cell
                 return 0;
             }
             else
             {
                 if (ref_row >= rows || ref_col >= cols)
                 {
-                    end_time = clock();
-                    sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                    invalid = 1;
+                    invalid = true;
                     return 0;
                 }
                 if (grid[ref_row][ref_col] && grid[ref_row][ref_col]->is_error)
@@ -872,8 +922,7 @@ int evaluate_formula(int row, int col)
                 }
                 else if (grid[ref_row][ref_col])
                 {
-                    if (grid[ref_row][ref_col] != NULL)
-                        value = grid[ref_row][ref_col]->value;
+                    value = grid[ref_row][ref_col]->value;
                 }
                 else
                 {
@@ -905,7 +954,7 @@ int evaluate_formula(int row, int col)
                 result /= value;
             }
         }
-        grid[row][col]->is_error = false;
+        // grid[row][col]->is_error = false; 
 
         while (*ptr == ' ')
             ptr++; // Skip whitespace
@@ -916,8 +965,6 @@ int evaluate_formula(int row, int col)
             ptr++;
         }
     }
-    // clock_t temp2 = clock();
-    // printf("time taken for evaluating formula %f\n", (float)(temp2 - temp) / CLOCKS_PER_SEC);
 
     return result;
 }
@@ -940,7 +987,7 @@ void handle_command(const char *command)
     }
     else if (strcmp(command, "w") == 0)
     {
-        if (view_row > 0)
+        if (view_row >= VISIBLE_ROWS)
         {
             view_row -= VISIBLE_ROWS;
         }
@@ -955,10 +1002,6 @@ void handle_command(const char *command)
         if (view_row + VISIBLE_ROWS < rows)
         {
             view_row += VISIBLE_ROWS;
-            // for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
-            // {
-            //     allocate_row(i);
-            // }
         }
         else
         {
@@ -968,7 +1011,7 @@ void handle_command(const char *command)
     }
     else if (strcmp(command, "a") == 0)
     {
-        if (view_col > 0)
+        if (view_col >= VISIBLE_COLS)
         {
             view_col -= VISIBLE_COLS;
         }
@@ -983,10 +1026,6 @@ void handle_command(const char *command)
         if (view_col + VISIBLE_COLS < cols)
         {
             view_col += VISIBLE_COLS;
-            // for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
-            // {
-            //     allocate_col(i);
-            // }
         }
         else
         {
@@ -1000,46 +1039,20 @@ void handle_command(const char *command)
         {
             if (!parse_cell_reference(cell_ref, &row, &col))
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             if (row >= rows || col >= cols)
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             view_row = row;
             view_col = col;
-            if (view_row < rows)
-            {
-                // for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
-                // {
-                //     allocate_row(i);
-                // }
-            }
-            else
-            {
-                printf("(Already at the bottom)\n");
-            }
-            if (view_col < cols)
-            {
-                // for (int i = view_col; i < view_col + VISIBLE_COLS && i < cols; i++)
-                // {
-                //     allocate_col(i);
-                // }
-            }
-            else
-            {
-                printf("(Already at the rightmost column)\n");
-            }
         }
         else
         {
-            invalid = 1;
+            invalid = true;
         }
         return;
     }
@@ -1051,16 +1064,12 @@ void handle_command(const char *command)
             int row, col;
             if (!parse_cell_reference(cell_ref, &row, &col))
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             if (row >= rows || col >= cols)
             {
-                end_time = clock();
-                sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                invalid = 1;
+                invalid = true;
                 return;
             }
             if (strncmp(value_or_formula, "SLEEP(", 6) == 0 && value_or_formula[strlen(value_or_formula) - 1] == ')')
@@ -1087,16 +1096,12 @@ void handle_command(const char *command)
                     int ref_row, ref_col;
                     if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
                     {
-                        end_time = clock();
-                        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                        invalid = 1;
+                        invalid = true;
                         return;
                     }
                     if (ref_row > rows || ref_col > cols)
                     {
-                        end_time = clock();
-                        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-                        invalid = 1;
+                        invalid = true;
                         return;
                     }
                     set_cell_formula(row, col, value_or_formula);
@@ -1128,7 +1133,7 @@ void handle_command(const char *command)
                             value_or_formula[i] != '+' && value_or_formula[i] != '-' &&
                             value_or_formula[i] != '*' && value_or_formula[i] != '/' && value_or_formula[i] != '(' && value_or_formula[i] != ')' && value_or_formula[i] != ':')
                         {
-                            invalid = 1;
+                            invalid = 1; // checks for invalid command
                             return;
                         }
                     }
@@ -1145,14 +1150,10 @@ void handle_command(const char *command)
             }
             return;
         }
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid = 1;
+        invalid = true; // if none return
         return;
     }
-    end_time = clock();
-    sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-    unrecognise = 1;
+    unrecognise = true; // if none return
     return;
 }
 
@@ -1215,10 +1216,6 @@ void display_grid()
 
         for (int j = view_col; j < view_col + VISIBLE_COLS && j < cols; j++)
         {
-            // if (grid[i][j] == NULL)
-            // {
-            //     printf("%4d", 0);
-            // }
             if (grid[i][j]->is_error)
             {
                 printf("%4s", "ERR");
@@ -1234,11 +1231,11 @@ void display_grid()
 
 void free_grid()
 {
-    for (int i = 0; i <= max_row_allocated; i++)
+    for (int i = 0; i <= rows; i++)
     {
         if (grid[i] != NULL)
         {
-            for (int j = 0; j <= max_col_allocated; j++)
+            for (int j = 0; j <= cols; j++)
             {
                 if (grid[i][j] != NULL)
                 {
@@ -1276,8 +1273,10 @@ int parse_range(const char *range, int *start_row, int *start_col, int *end_row,
 
     return 1; // Valid range
 }
+
+
 void compute_range_values(int start_row, int start_col, int end_row, int end_col,
-                          long int *min_value, long int *max_value, int *sum, int *count)
+                          long int *min_value, long int *max_value, long int *sum, int *count)
 {
     *min_value = INT_MAX; // Initialize to maximum possible integer
     *max_value = INT_MIN; // Initialize to minimum possible integer
@@ -1288,20 +1287,8 @@ void compute_range_values(int start_row, int start_col, int end_row, int end_col
     {
         for (int j = start_col; j <= end_col; j++)
         {
-            // printf("mkc");// DEBUG STATEMENT
-            // allocate_row(i);
-            // allocate_col(j);
-
             int cell_value = 0;
-            if (grid[i][j] == NULL)
-            {
-                // printf("mkc");
-                cell_value = 0;
-            }
-            else
-            {
-                cell_value = grid[i][j]->value;
-            }
+            cell_value = grid[i][j]->value;
             if (*count == 0)
             {
                 *min_value = *max_value = cell_value; // Set initial values
@@ -1326,9 +1313,7 @@ int min_range(const char *range)
     long int min_value, max_value;
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        invalid_range = true;
         return 0;
     }
 
@@ -1342,9 +1327,7 @@ int max_range(const char *range)
     long int min_value, max_value;
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        invalid_range = true;
         return 0;
     }
 
@@ -1358,9 +1341,7 @@ int sum_range(const char *range)
     long int min_value, max_value;
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        invalid_range = true;
         return 0;
     }
 
@@ -1374,9 +1355,7 @@ int avg_range(const char *range)
     long int min_value, max_value;
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        invalid_range = true;
         return 0;
     }
 
@@ -1390,9 +1369,7 @@ int stddev_range(const char *range)
     long int min_value, max_value;
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        invalid_range = true;
         return 0;
     }
 
@@ -1405,19 +1382,8 @@ int stddev_range(const char *range)
     {
         for (int j = start_col; j <= end_col; j++)
         {
-            // allocate_row(i);
-            // allocate_col(j);
-
             int cell_value = 0;
-            if (grid[i][j] == NULL)
-            {
-                cell_value = 0;
-            }
-            else
-            {
-                cell_value = grid[i][j]->value;
-            }
-
+            cell_value = grid[i][j]->value;
             variance += (cell_value - mean) * (cell_value - mean);
         }
     }
@@ -1535,7 +1501,7 @@ bool bfs_cycle_check(int start_row, int start_col)
     compute_in_degree(start_row, start_col);
     if (grid[start_row][start_col]->in_degree > 0)
     {
-        cycle_detected = 1;
+        cycle_detected = true;
         return true;
     }
     else
@@ -1838,6 +1804,15 @@ void remove_old_dependencies(int row, int col)
         {
             grid[ref_row][ref_col]->adj_set = remove_node(grid[ref_row][ref_col]->adj_set, row, col);
             grid[ref_row][ref_col]->adj_count--;
+
+            parent->adj_count = new_count;
+
+            // Reduce memory if adj_list is using too much space
+            if (parent->adj_count < parent->adj_capacity / 4 && parent->adj_capacity > 2)
+            {
+                parent->adj_capacity /= 2;
+                parent->adj_list = realloc(parent->adj_list, parent->adj_capacity * sizeof(int *));
+            }
         }
     }
     // Handle Standard Formulas (e.g., A1+B2*C3)
@@ -1866,6 +1841,7 @@ void remove_old_dependencies(int row, int col)
 
 void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
+
     Cell *from_cell = grid[from_row][from_col];
 
     if (!find(from_cell->adj_set, to_row, to_col))  // Avoid duplicates
@@ -1903,8 +1879,6 @@ void add_reverse_dependency(int child_row, int child_col, int parent_row, int pa
 
 void update_dependencies(int row, int col, const char *formula)
 {
-    if (grid[row][col] == NULL)
-        return;
     if (formula==NULL)
         {
             return;
@@ -1928,12 +1902,6 @@ void update_dependencies(int row, int col, const char *formula)
     {
         if (parse_cell_reference(token, &ref_row, &ref_col))
         {
-            // allocate_row(ref_row);
-            // allocate_col(ref_col);
-            // if (grid[ref_row][ref_col] == NULL)
-            // {
-            //     grid[ref_row][ref_col] = calloc(1, sizeof(Cell));
-            // }
             add_dependency(ref_row, ref_col, row, col);         // Adds to adj_list
             // add_reverse_dependency(row, col, ref_row, ref_col); // Adds to rev_adj_list
         }
