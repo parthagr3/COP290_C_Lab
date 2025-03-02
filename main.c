@@ -93,6 +93,13 @@ void handle_command(const char *command)
     }
     else if (strchr(command, '=') != NULL)
     {
+        char* equal_pos = strchr(command, '='); // Pointer to the position of '='
+        char* formula = equal_pos + 1;          // Pointer to the formula part
+        if(strlen(formula)>=21){
+            invalid = true;
+            return;
+        }
+        // printf("%ld",strlen(formula));
         // value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
         if (sscanf(command, "%[^=]=%s", cell_ref, value_or_formula) == 2)
         {
@@ -100,6 +107,7 @@ void handle_command(const char *command)
             if (!parse_cell_reference(cell_ref, &row, &col))
             {
                 invalid = true;
+                // printf("Error: Formula too long.\n"); // Debugging
                 return;
             }
             if (row >= rows || col >= cols)
@@ -168,7 +176,7 @@ void handle_command(const char *command)
                             value_or_formula[i] != '+' && value_or_formula[i] != '-' &&
                             value_or_formula[i] != '*' && value_or_formula[i] != '/' && value_or_formula[i] != '(' && value_or_formula[i] != ')' && value_or_formula[i] != ':')
                         {
-                            invalid = 1; // checks for invalid command
+                            invalid = true; // checks for invalid command
                             return;
                         }
                     }
@@ -208,10 +216,12 @@ int main(int argc, char *argv[])
         printf("Invalid grid size. Rows must be 1-%d and columns 1-%d.\n", MAX_ROWS, MAX_COLS);
         return 1;
     }
-
+    start_time=clock();
     initialize_grid();
+    end_time=clock();
+    sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
 
-    char command[30]; // Max command length can be around 25-30 characters
+    char command[100]; // Max command length can be around 25-30 characters
     while (1)
     {
         if (!flag)
