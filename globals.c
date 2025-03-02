@@ -6,6 +6,7 @@ int REF_ROW = 0;
 int REF_COL = 0;
 int flag = 0; // can be converted to bool too, kept track for disable_output and enable_output
 int prev_flag = 0;
+
 bool invalid = false;
 bool unrecognise = false;
 bool invalid_range = false;
