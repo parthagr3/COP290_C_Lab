@@ -535,6 +535,7 @@ void set_cell_value(int row, int col, int value)
     grid[row][col]->is_error = false;
     // printf("%d\n", grid[row][col]->adj_count); // DEBUG STATEMENT
     // printf("DEBUG: grid[%d][%d] adj count is %d\n",row,col,grid[row][col]->adj_count);
+    // printf("DEBUG: grid[%d][%d] adj count is %d\n",row,col,grid[row][col]->adj_count);
     if (grid[row][col]->adj_count > 0)
     {   
         printf("before set\n");
@@ -764,6 +765,7 @@ int evaluate_formula(int row, int col)
         if (strcmp(function, "MIN") == 0)
         {
             int ans = min_range(range);
+            int ans = min_range(range);
             if(err){
                 grid[row][col]->is_error=true;
             }
@@ -771,6 +773,7 @@ int evaluate_formula(int row, int col)
         }
         else if (strcmp(function, "MAX") == 0)
         {
+            int ans = max_range(range);
             int ans = max_range(range);
             if(err){
                 grid[row][col]->is_error=true;
@@ -780,6 +783,7 @@ int evaluate_formula(int row, int col)
         else if (strcmp(function, "SUM") == 0)
         {
             int ans = sum_range(range);
+            int ans = sum_range(range);
             if(err){
                 grid[row][col]->is_error=true;
             }
@@ -788,6 +792,7 @@ int evaluate_formula(int row, int col)
         else if (strcmp(function, "AVG") == 0)
         {
             long int ans = avg_range(range);
+            long int ans = avg_range(range);
             if(err){
                 grid[row][col]->is_error=true;
             }
@@ -795,6 +800,7 @@ int evaluate_formula(int row, int col)
         }
         else if (strcmp(function, "STDEV") == 0)
         {
+            long int ans = stddev_range(range);
             long int ans = stddev_range(range);
             if(err){
                 grid[row][col]->is_error=true;
@@ -1308,13 +1314,16 @@ bool compute_range_values(int start_row, int start_col, int end_row, int end_col
             {
                 // printf("mkc");
                 printf("DEBUG: Skipping ERR cell at [%d, %d]\n", i + 1, j + 1); // DEBUG STATEMENT
+                printf("DEBUG: Skipping ERR cell at [%d, %d]\n", i + 1, j + 1); // DEBUG STATEMENT
                 return false;
             }
             else
             {   
+            {   
                 cell_value = grid[i][j]->value;
             }
             if (*count == 0)
+            {   
             {   
                 *min_value = *max_value = cell_value; // Set initial values
             }
@@ -1337,6 +1346,14 @@ int min_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
+    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    {
+        end_time = clock();
+        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+        invalid_range = 1;
+        return 0;
+    }
+
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
         end_time = clock();
@@ -1368,6 +1385,14 @@ int max_range(const char *range)
         return 0;
     }
 
+    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    {
+        end_time = clock();
+        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+        invalid_range = 1;
+        return 0;
+    }
+
     if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
         return max_value;
@@ -1383,6 +1408,14 @@ int sum_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
+    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    {
+        end_time = clock();
+        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+        invalid_range = 1;
+        return 0;
+    }
+
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
         end_time = clock();
@@ -1414,6 +1447,14 @@ int avg_range(const char *range)
         return 0;
     }
 
+    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    {
+        end_time = clock();
+        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+        invalid_range = 1;
+        return 0;
+    }
+
     if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
         return (int)((count > 0) ? ((double)sum / count) : 0.0);
@@ -1429,6 +1470,14 @@ int stddev_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
+    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    {
+        end_time = clock();
+        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+        invalid_range = 1;
+        return 0;
+    }
+
     if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
     {
         end_time = clock();
@@ -1706,6 +1755,7 @@ void recalculate_with_toposort(int start_row, int start_col)
     {
         int row, col;
         // printf("before queue\n"); // DEBUG STATEMENT
+        // printf("before queue\n"); // DEBUG STATEMENT
         dequeue(queue, &row, &col);
 
         // 🚨 Check if grid[row][col] exists
@@ -1723,7 +1773,20 @@ void recalculate_with_toposort(int start_row, int start_col)
         // else
         // {
             printf("DEBUG: Evaluating formula for [%d, %d]\n", row+1, col+1);
+        // if (has_error)
+        // {
+        //     printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1);
+        //     grid[row][col]->is_error = true;
+        // }
+        // else
+        // {
+            printf("DEBUG: Evaluating formula for [%d, %d]\n", row+1, col+1);
             grid[row][col]->value = evaluate_formula(row, col);
+        //     if (grid[row][col]->is_error)
+        //     {
+        //         has_error = true;
+        //     }
+        // }
         //     if (grid[row][col]->is_error)
         //     {
         //         has_error = true;
@@ -1732,9 +1795,11 @@ void recalculate_with_toposort(int start_row, int start_col)
 
         // Step 6: Process children using In-Order Traversal of `adj_set`
         // printf("before set in topo\n"); // DEBUG STATEMENT
+        // printf("before set in topo\n"); // DEBUG STATEMENT
         SetNode *root = grid[row][col]->adj_set;
         if (root)
         {
+            printf("Traversing adj_set for [%d, %d]\n", row+1, col+1);
             printf("Traversing adj_set for [%d, %d]\n", row+1, col+1);
 
             int stack_capacity = 2;
@@ -1752,6 +1817,7 @@ void recalculate_with_toposort(int start_row, int start_col)
             {
                 while (current)
                 {
+                    //  Resize stack if needed
                     //  Resize stack if needed
                     if (top + 1 >= stack_capacity)
                     {
@@ -1806,6 +1872,7 @@ void remove_old_dependencies(int row, int col)
         return;
 
     // Allocate memory for formula copy dynamically
+    // Allocate memory for formula copy dynamically
     char *formula_copy = (char *)malloc(strlen(grid[row][col]->formula) + 1);
     if (!formula_copy)
     {
@@ -1852,6 +1919,7 @@ void remove_old_dependencies(int row, int col)
                 if (grid[i][j])
                 {
                     // printf("DEBUG: Removing edge [%d, %d] → [%d, %d]\n", i + 1, j + 1, row + 1, col + 1);
+                    // printf("DEBUG: Removing edge [%d, %d] → [%d, %d]\n", i + 1, j + 1, row + 1, col + 1);
                     grid[i][j]->adj_set = remove_node(grid[i][j]->adj_set, row, col);
                     grid[i][j]->adj_count--;
                 }
@@ -1875,6 +1943,7 @@ void remove_old_dependencies(int row, int col)
         if (grid[ref_row][ref_col])
         {
             // printf("DEBUG: Removing edge [%d, %d] → [%d, %d] (SLEEP case)\n", ref_row + 1, ref_col + 1, row + 1, col + 1);
+            // printf("DEBUG: Removing edge [%d, %d] → [%d, %d] (SLEEP case)\n", ref_row + 1, ref_col + 1, row + 1, col + 1);
             grid[ref_row][ref_col]->adj_set = remove_node(grid[ref_row][ref_col]->adj_set, row, col);
             grid[ref_row][ref_col]->adj_count--;
         }
@@ -1891,6 +1960,7 @@ void remove_old_dependencies(int row, int col)
                 if (grid[parent_row][parent_col])
                 {
                     // printf("DEBUG: Removing edge [%d, %d] → [%d, %d]\n", parent_row + 1, parent_col + 1, row + 1, col + 1);
+                    // printf("DEBUG: Removing edge [%d, %d] → [%d, %d]\n", parent_row + 1, parent_col + 1, row + 1, col + 1);
                     grid[parent_row][parent_col]->adj_set = remove_node(grid[parent_row][parent_col]->adj_set, row, col);
                     grid[parent_row][parent_col]->adj_count--;
                 }
@@ -1898,6 +1968,7 @@ void remove_old_dependencies(int row, int col)
             token = strtok(NULL, "+-*/");
         }
     }
+    free_set(grid[row][col]->adj_set); // Free adj_set
     free_set(grid[row][col]->adj_set); // Free adj_set
     // Free dynamically allocated memory
     free(formula_copy);
@@ -1913,6 +1984,7 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
     {
         from_cell->adj_set = insert_into_set(from_cell->adj_set, to_row, to_col);
         from_cell->adj_count++;
+        // printf("DEBUG: Added Edge from (%d,%d) to (%d,%d)\n",from_row+1,from_col+1,to_row+1,to_col+1);
         // printf("DEBUG: Added Edge from (%d,%d) to (%d,%d)\n",from_row+1,from_col+1,to_row+1,to_col+1);
     }
     
