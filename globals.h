@@ -64,8 +64,7 @@ extern bool invalid_range;
 extern bool cycle_detected;
 extern float sleep_time;
 extern bool err;
-extern int sum1;
-extern float var1;
+
 extern clock_t start_time;
 extern clock_t end_time;
 
