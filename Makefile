@@ -2,24 +2,35 @@
 CC=gcc
 CFLAGS=-Wall -Wextra -O3 
 
-# Source files
-SRC=main.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c
+# Source files (excluding hello.c for main build)
+SRC_MAIN=main.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c
+SRC_TEST=hello.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c
 
-# Target binary and directory
+# Target binaries and directory
 TARGET_DIR=target/release
-TARGET=$(TARGET_DIR)/spreadsheet
+TARGET_MAIN=$(TARGET_DIR)/spreadsheet
+TARGET_TEST=$(TARGET_DIR)/test_program
 
-# Default build rule
-all: $(TARGET)
+# Default build rule (builds spreadsheet only)
+all: $(TARGET_MAIN)
 
-# Create target directory and compile
-$(TARGET): $(SRC) | $(TARGET_DIR)
-	$(CC) $(CFLAGS) -o $(TARGET) $(SRC) -lm
+# Build main program (ignores hello.c)
+$(TARGET_MAIN): $(SRC_MAIN) | $(TARGET_DIR)
+	$(CC) $(CFLAGS) -o $(TARGET_MAIN) $(SRC_MAIN) -lm
+
+# Build test program (ignores main.c)
+$(TARGET_TEST): $(SRC_TEST) | $(TARGET_DIR)
+	$(CC) $(CFLAGS) -o $(TARGET_TEST) $(SRC_TEST) -lm
 
 # Ensure the target directory exists
 $(TARGET_DIR):
 	mkdir -p $(TARGET_DIR)
 
+# Run tests after compiling test_program
+tests: $(TARGET_TEST)
+	@echo "=== Running Tests ==="
+	@$(TARGET_TEST)
+
 # Clean rule to remove generated files
 clean:
-	rm -rf $(TARGET) $(TARGET_DIR)
+	rm -rf $(TARGET_MAIN) $(TARGET_TEST) $(TARGET_DIR)

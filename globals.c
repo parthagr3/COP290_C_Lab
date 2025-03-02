@@ -21,5 +21,5 @@ clock_t end_time;
 Cell ***grid = NULL;  // 2D array of pointers (rows and cells)
 Cell *allocated_nodes = NULL;
 
-int rows = 0, cols = 0;  // Grid dimensions
+int rows = 100, cols = 100;  // Grid dimensions
 int view_row = 0, view_col = 0;  // Current visible window
