@@ -1,0 +1,75 @@
+\chapter{Design Decisions}
+\section{Overview}
+This project implements a \textbf{spreadsheet system} supporting cell formulas, dependency tracking, and range-based calculations. It consists of several core modules, including grid management, formula evaluation, queue-based BFS for dependency resolution, and an AVL tree-based set for efficient storage of dependencies.
+
+\section{Flow of the Project}
+
+\subsection{main (Entry Point)}
+We start with taking inputs of rows and columns as arguments and initializing a grid of the required rows and columns. We have handled the case if input is not given in correct format and it terminates the program. After that, we implement a while loop which takes command continuously until q is received which breaks the loop and also displays the grid in every iteration. After loop is broken, we call \textbf{free\_grid()} to avoid memory leaks.
+
+\subsection{Handling Command}
+We match the command with various types of formulas that can be provided and accordingly write the code for each type. We have handled the scrolling of the grid well with w,s,a,d,scroll\_to commands. Then, we have added checks to ensure if invalid command is passed i.e. does not satisfy the required grammar, we give the output as invalid command. If the formula is valid, we call either \textbf{set\_cell\_value} or \textbf{set\_cell\_formula}.
+
+\subsection{Formula Handling}
+When \textbf{set\_cell\_value} is called, we firstly remove the old dependencies the cell had and then assign the required value to the cell. If \textbf{set\_cell\_formula} is called, we remove the old dependencies and add new dependencies according to the formula.After adding the new dependencies, we check for cycle using \textbf{bfs\_cycle\_check}.If a cycle is detected, we restore the old dependencies and return output as cycle detected. After assigning the required formula/value to cell and also propagating error, if adjacency count is more than 0 we recalculate the values of it's children cells using \textbf{recalculate\_with\_toposort} function.
+
+\subsection{Evaluation of Formula}
+When we pass the formula in the function, we check firstly the type of the function i.e. SLEEP, Range function, Expression. Then, for each type, we check if the given cell\_ref or range given is valid or not, which if is invalid, returns invalid range or invalid. Then, if we call a range function, we check if the given function is only one of SUM,AVG,MIN,MAX,STDEV and then call appropriate range functions according to formula which evaluates the answer of the range given. We also handle expressions of type A1=B1;A1=B2+C2;A1=B2+3 etc. through which we correctly handle the operations and also checks whether the cell passed is valid or not.
+
+\subsection{Error Propogation and Toposort}
+We have handled Error Propogation through toposort function. We have implemented the toposort function such that it updates dependent cell values using topological sorting.It first performs bfs from the starting cell to identify affected cells and mark the indegrees of all these cells to be 0. Then we compute their indegrees only considering the affected cells ,i.e., if a parent is not in the affected subgraph then we won't consider it to increment the child's indegree.AFter this using the newly computed indegrees we perform topological sorting using Kahn's algorithm in which the dependency traversal is handled via in-order traversal of an adjacency set, utilizing a dynamically resized stack. The stack size doubles when needed, ensuring amortized O(1) complexity for memory allocation. Errors are managed by resetting states before evaluation and propagating issues from dependencies.
+
+\subsection{Display Grid and Command time}
+Recalculation with toposort is the last step of executing the command given. After the function call is finished in main function, we set the time taken = end\_time() - start\_time() initialised after and before the handle\_command instruction respectively. And give the output according to the output received and the time\_taken.We have created bools of invalid\_range,invalid command etc. to get the correct output. 
+
+\section{Optimizations and Challenges Faced}
+\subsection{Memory-Optimized Struct for Efficient Grid Storage}
+We have designed our structs such that we are arranging the members in decreasing size to optimize memory usage by minimizing padding.This ensures better memory alignment, reducing wasted space caused by automatic padding inserted by the compiler. We also optimised our storage by using bools instead of ints for creating flags for error and formula. We optimized storage from 72 bytes consumed by Cell Struct to 38 bytes thus reducing the memory used in grid initialisation. 
+
+\subsection {Replaced dependency list with dependency AVL set}
+Initially in the Cell struct we were maintaining adjacency list to store the dependencies(chidren) of the cell, but this was quite inefficient as when we had to remove the child from it's parent adjacency list we had to traverse the whole list causing O(n) worst case time complexity, but instead when we stored the dependencies in an AVL tree, we could remove the child in O(logn) complexity hence optimizing our code.
+\subsection {Getting rid of parent adjacency list}
+We were initially maintaining a reverse adjacency list to store the parents of all nodes, this reverse adjacency list of parents was being used to check all the parents of any cell if any parent had ERR in it so that we could propagate the ERR to the cell.However we realized that it wasn't really required to maintain the parents as we could just propagate the error when we were evaluating the formula, hence we got rid of the reverse adjacency list. This optimized the memory by about 300MB and reduced the time of execution by about 5-6 times.
+\subsection {Reduced Memory Fragmentation}
+We reduced memory fragmentation by allocating all cells in a single contiguous block instead of making multiple malloc() calls for each cell. Instead of calling malloc() for each cell, we allocate a single contiguous block for all rows * cols cells.This prevents memory fragmentation and cache locality.Now each grid[i][j] now simply stores a pointer to the correct location in allocated\_nodes which is one big contiguous memory block.
+\subsection {Array Compression for all 2D arrays}
+This optimization reduces memory usage by replacing a full boolean array with a more space-efficient packed representation.The standard approach (bool visited[rows][cols]) requires the use of multiple mallocs and each malloc brings an additional overhead of memory.The optimized approach (bool visited[rows * j + cols]) removes the use of multiple mallocs and packs multiple boolean values into a smaller structure, reducing space requirements.
+\subsection{Range Queries Optimisation}
+We were thinking of reducing the time complexity of repeated recalculations in range queries but this increased a lot of memory requirements. One of the ideas we had was implementing segment tree in which the segment tree would store precomputed sums, min, max, and counts in a hierarchical structure.
+When a cell is updated, we only update O(log N) nodes instead of all N cells.
+When a formula cell needs recalculating, we retrieve the range sum in O(log N) time instead of scanning all N elements. But due to memory constraints we had to get rid of this.
+\subsection{Lazy Allocation of Rows and Columns}
+Initially we were performing lazy allocation of rows and columns that is we were only allocating the memory dynamically for a cell when it was being called upon the first time, however allocating dynamically increased the time complexity significantly which is why we got rid of this dynamic allocation and reverted back to allocating all the rows and cols of the grid at the start.
+
+\section{Testing}
+We have done extensive testing in our program ranging from checking invalid inputs to checking cycle-detection and toposort in densely connected graph. We have added these type of functions in our test suite:\\
+\textbf{test\_dependency\_removal()}: Ensures that dependencies are properly removed when references are deleted or modified.\\
+\textbf{test\_err\_propagation()}: Validates that errors propagate correctly through dependent cells.\\
+\textbf{test\_range\_queries()}: Tests the correctness of range-based operations.\\
+\textbf{test\_avg\_query()}: Specifically validates the accuracy of the average function over a rang\\
+\textbf{test\_invalid\_input\_1() – test\_invalid\_input\_9()}: Cover a range of invalid cases such as malformed formulas,out-of-bounds references, and syntax errors.\\
+\textbf{test\_dependency\_tracking()}: Confirms that the system correctly tracks dependencies between cells.\\
+\textbf{test\_cycle\_detection()}: Checks whether the system detects and prevents circular dependencies.\\
+\textbf{test\_set\_cell\_value()}: Verifies that cells correctly store and retrieve values.\\
+\textbf{test\_set\_formula()}: Ensures that formulas are parsed and evaluated accurately.\\
+
+\section{Video and GitHub Repository Link}
+Here is the link to the GitHub repository to our C Lab project : \\\href{https://github.com/parthagr3/COP290}{GitHub Repository}\\\\
+Here is the link to the video demo link : \\\href{link}{Video Demo}
+
+
+\section{High level diagram}
+\newpage
+\vspace{-2cm}
+\begin{figure}
+    \centering
+    \hspace{3cm}
+    \includegraphics[width=1.0\textwidth]{./image/image1.jpg}
+   % \includegraphics[width=\textwidth]{high_level_diagram.png}
+\end{figure}
+\begin{figure}
+    \centering
+    \hspace{10cm}
+   \makebox[5.7cm][r] {\includegraphics[width=0.715\textwidth, height = 15.8cm]{./image/image2.jpg}}
+   % \includegraphics[width=\textwidth]{high_level_diagram.png}
+\end{figure}
