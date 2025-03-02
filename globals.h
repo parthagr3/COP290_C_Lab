@@ -27,6 +27,16 @@ typedef struct {
     int capacity; // Maximum capacity of the queue
 } ArrayQueue;
 
+//-----------------------------self-balancing bst---------------------------
+
+// Define a node for the AVL tree-based set
+typedef struct SetNode
+{
+    int row, col;
+    int height;
+    struct SetNode *left, *right;
+} SetNode;
+
 // ---------------------------- Cell Structure ----------------------------
 
 typedef struct {

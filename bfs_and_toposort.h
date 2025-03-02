@@ -3,6 +3,7 @@
 #include "globals.h"
 #include "queue.h"
 #include "range.h"
+#include "set.h"
 #include "grid.h"
 #include "dependency.h"
 
