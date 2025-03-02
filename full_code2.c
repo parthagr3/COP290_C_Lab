@@ -356,6 +356,7 @@ int invalid = 0;
 int unrecognise = 0;
 int invalid_range = 0;
 int cycle_detected = 0;
+bool err = false;
 clock_t start_time;
 clock_t end_time;
 Cell ***grid;                                     // 2D array of pointers (rows and cells)
@@ -374,7 +375,7 @@ int evaluate_formula(int row, int col);
 int parse_cell_reference(const char *cell_ref, int *row, int *col);
 void free_grid();
 int parse_range(const char *range, int *start_row, int *start_col, int *end_row, int *end_col);
-void compute_range_values(int start_row, int start_col, int end_row, int end_col,
+bool compute_range_values(int start_row, int start_col, int end_row, int end_col,
                           long int *min_value, long int *max_value, int *sum, int *count);
 int min_range(const char *range);
 int max_range(const char *range);
@@ -657,7 +658,7 @@ void set_cell_formula(int row, int col, const char *formula)
     //     grid[row][col] = calloc(1, sizeof(Cell));
     // }
     // printf("%s\n",formula);
-    grid[row][col]->is_error = false;
+    // grid[row][col]->is_error = false;
     // Step 1: Store old formula before modifying it
     char old_formula[1];
     old_formula[0]='\0';
@@ -666,7 +667,7 @@ void set_cell_formula(int row, int col, const char *formula)
     char old_formula[strlen(grid[row][col]->formula) + 1];
 
     strcpy(old_formula, grid[row][col]->formula);
-    old_formula[sizeof(old_formula) - 1] = '\0';
+    
 }
 
     
@@ -709,7 +710,7 @@ void set_cell_formula(int row, int col, const char *formula)
     {
         printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
     }
-    int has_error = 0;
+    // int has_error = 0;
     // if (grid[row][col] && grid[row][col]->rev_adj_count > 0)
     // {
     //     for (int k = 0; k < grid[row][col]->rev_adj_count; k++)
@@ -726,11 +727,11 @@ void set_cell_formula(int row, int col, const char *formula)
     // }
 
     // Step 6: Update value or mark as "ERR"
-    if (has_error)
-    {
-        // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
-        grid[row][col]->is_error = true;
-    }
+    // if (has_error)
+    // {
+    //     // printf("DEBUG: Propagating ERR to [%d, %d]\n", row + 1, col + 1); // DEBUG STATEMENT
+    //     grid[row][col]->is_error = true;
+    // }
 
     // Step 7: Trigger recalculation if the formula has dependencies
     if (grid[row][col]->adj_count > 0)
@@ -745,6 +746,7 @@ int evaluate_formula(int row, int col)
     {
         return (grid[row][col] != NULL) ? grid[row][col]->value : 0; // Return direct value
     }
+    grid[row][col]->is_error=false;
 
     char formula_copy[25];
     strncpy(formula_copy, grid[row][col]->formula, sizeof(formula_copy) - 1);
@@ -754,6 +756,7 @@ int evaluate_formula(int row, int col)
 
     if ((!(strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')) && sscanf(formula_copy, "%[^()](%[^)])", function, range) == 2)
     {
+        err = false;
         int start_row, start_col, end_row, end_col;
         if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
         {
@@ -771,23 +774,43 @@ int evaluate_formula(int row, int col)
         }
         if (strcmp(function, "MIN") == 0)
         {
-            return min_range(range);
+            long int ans = min_range(range);
+            if(err){
+                grid[row][col]->is_error=true;
+            }
+            return ans;
         }
         else if (strcmp(function, "MAX") == 0)
         {
-            return max_range(range);
+            long int ans = min_range(range);
+            if(err){
+                grid[row][col]->is_error=true;
+            }
+            return ans;
         }
         else if (strcmp(function, "SUM") == 0)
         {
-            return sum_range(range);
+            long int ans = min_range(range);
+            if(err){
+                grid[row][col]->is_error=true;
+            }
+            return ans;
         }
         else if (strcmp(function, "AVG") == 0)
         {
-            return avg_range(range);
+            long int ans = min_range(range);
+            if(err){
+                grid[row][col]->is_error=true;
+            }
+            return ans;
         }
         else if (strcmp(function, "STDEV") == 0)
         {
-            return stddev_range(range);
+            long int ans = min_range(range);
+            if(err){
+                grid[row][col]->is_error=true;
+            }
+            return ans;
         }
         else
         {
@@ -868,20 +891,17 @@ int evaluate_formula(int row, int col)
                     invalid = 1;
                     return 0;
                 }
-                if (grid[ref_row][ref_col] && grid[ref_row][ref_col]->is_error)
+                if (grid[ref_row][ref_col]->is_error)
                 {
                     grid[row][col]->is_error = true;
                     return 0;
                 }
-                else if (grid[ref_row][ref_col])
+                else 
                 {
-                    if (grid[ref_row][ref_col] != NULL)
-                        value = grid[ref_row][ref_col]->value;
+                    
+                    value = grid[ref_row][ref_col]->value;
                 }
-                else
-                {
-                    value = 0;
-                }
+                
             }
         }
         else if (isdigit(*ptr) || (*ptr == '-' && isdigit(*(ptr + 1))))
@@ -908,7 +928,7 @@ int evaluate_formula(int row, int col)
                 result /= value;
             }
         }
-        grid[row][col]->is_error = false;
+        // grid[row][col]->is_error = false;
 
         while (*ptr == ' ')
             ptr++; // Skip whitespace
@@ -1279,7 +1299,7 @@ int parse_range(const char *range, int *start_row, int *start_col, int *end_row,
 
     return 1; // Valid range
 }
-void compute_range_values(int start_row, int start_col, int end_row, int end_col,
+bool compute_range_values(int start_row, int start_col, int end_row, int end_col,
                           long int *min_value, long int *max_value, int *sum, int *count)
 {
     *min_value = INT_MAX; // Initialize to maximum possible integer
@@ -1296,10 +1316,10 @@ void compute_range_values(int start_row, int start_col, int end_row, int end_col
             // allocate_col(j);
 
             int cell_value = 0;
-            if (grid[i][j] == NULL)
+            if (grid[i][j]->is_error)
             {
                 // printf("mkc");
-                cell_value = 0;
+                return false;
             }
             else
             {
@@ -1321,86 +1341,79 @@ void compute_range_values(int start_row, int start_col, int end_row, int end_col
             (*count)++;
         }
     }
+    return true;
 }
 
 int min_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
-    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    if (compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        return min_value;
+    }
+    else
+    {
+        err = true;
         return 0;
     }
-
-    compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count);
-    return min_value;
 }
 
 int max_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
-    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        return max_value;
+    }
+    else
+    {
+        err = true;
         return 0;
     }
-
-    compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count);
-    return max_value;
 }
 
 int sum_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
-    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        return sum;
+    }
+    else
+    {
+        err = true;
         return 0;
     }
-
-    compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count);
-    return sum;
 }
 
 int avg_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
-    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        return (int)((count > 0) ? ((double)sum / count) : 0.0);
+    }
+    else
+    {
+        err = true;
         return 0;
     }
-
-    compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count);
-    return (int)((count > 0) ? ((double)sum / count) : 0.0);
 }
 
 int stddev_range(const char *range)
 {
     int start_row, start_col, end_row, end_col, sum, count;
     long int min_value, max_value;
-    if (!parse_range(range, &start_row, &start_col, &end_row, &end_col))
+    compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count);
+    if(!compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        end_time = clock();
-        sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-        invalid_range = 1;
+        err = true;
         return 0;
     }
-
-    compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count);
-
     double mean = (count > 0) ? ((double)sum / count) : 0.0;
     double variance = 0.0;
 
@@ -1408,9 +1421,6 @@ int stddev_range(const char *range)
     {
         for (int j = start_col; j <= end_col; j++)
         {
-            // allocate_row(i);
-            // allocate_col(j);
-
             int cell_value = 0;
             if (grid[i][j] == NULL)
             {
