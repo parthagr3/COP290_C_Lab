@@ -141,7 +141,6 @@ void set_cell_formula(int row, int col, const char *formula)
     }
 
     // Step 5: Evaluate the formula and check for "ERR"
-    grid[row][col]->value = evaluate_formula(row, col);
     if (grid[row][col]->is_error)
     {
         // printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
@@ -151,6 +150,10 @@ void set_cell_formula(int row, int col, const char *formula)
     if (grid[row][col]->adj_count > 0)
     {
         recalculate_with_toposort(row, col);
+    }
+    else
+    {
+        grid[row][col]->value = evaluate_formula(row, col);
     }
     free(old_formula);
 }
