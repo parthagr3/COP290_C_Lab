@@ -68,7 +68,6 @@ void adding_removing_edge(int row,int col,const char *formula)
         char sleep_param[7];
         strncpy(sleep_param, formula + 6, strlen(formula) - 7);
         sleep_param[strlen(formula) - 7] = '\0'; // terminating null character
-
         int ref_row, ref_col;
         if (!parse_cell_reference(sleep_param, &ref_row, &ref_col))
         {
@@ -86,6 +85,7 @@ void adding_removing_edge(int row,int col,const char *formula)
     else
     {
         update_dependencies(row, col, formula);
+        // printf("hi");
     }
 }
 
@@ -141,7 +141,6 @@ void set_cell_formula(int row, int col, const char *formula)
     }
 
     // Step 5: Evaluate the formula and check for "ERR"
-    grid[row][col]->value = evaluate_formula(row, col);
     if (grid[row][col]->is_error)
     {
         // printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
@@ -151,6 +150,10 @@ void set_cell_formula(int row, int col, const char *formula)
     if (grid[row][col]->adj_count > 0)
     {
         recalculate_with_toposort(row, col);
+    }
+    else
+    {
+        grid[row][col]->value = evaluate_formula(row, col);
     }
     free(old_formula);
 }
