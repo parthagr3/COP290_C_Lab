@@ -11,6 +11,10 @@ TARGET_DIR=target/release
 TARGET_MAIN=$(TARGET_DIR)/spreadsheet
 TARGET_TEST=$(TARGET_DIR)/test_program
 
+TEX_MAIN=main.tex
+PDF_REPORT=report.pdf
+
+
 # Default build rule (builds spreadsheet only)
 all: $(TARGET_MAIN)
 
@@ -31,6 +35,12 @@ tests: $(TARGET_TEST)
 	@echo "=== Running Tests ==="
 	@$(TARGET_TEST)
 
+report: $(TEX_MAIN)
+	pdflatex -interaction=nonstopmode $(TEX_MAIN)
+	pdflatex -interaction=nonstopmode $(TEX_MAIN)  # Run twice for references
+
 # Clean rule to remove generated files
 clean:
 	rm -rf $(TARGET_MAIN) $(TARGET_TEST) $(TARGET_DIR)
+	rm -f *.aux *.log *.out *.toc *.pdf *.bbl *.blg
+
