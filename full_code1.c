@@ -417,6 +417,7 @@ void set_cell_formula(int row, int col, const char *formula)
     old_formula[sizeof(old_formula) - 1] = '\0';}
 
     char function[6], range[14];
+    char function[6], range[14];
     bool old_is_formula = grid[row][col]->is_formula;
 
     // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
@@ -432,6 +433,8 @@ void set_cell_formula(int row, int col, const char *formula)
         {
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return;
         }
@@ -439,11 +442,15 @@ void set_cell_formula(int row, int col, const char *formula)
         {
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid_range = 1;
             return;
         }
         if (start_row >= rows || start_col >= cols || end_row >= rows || end_col >= cols)
         {
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid_range = 1;
@@ -474,6 +481,7 @@ void set_cell_formula(int row, int col, const char *formula)
     else if (strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')
     {
         char sleep_param[7];
+        char sleep_param[7];
         strncpy(sleep_param, formula + 6, strlen(formula) - 7);
         sleep_param[strlen(formula) - 7] = '\0';
 
@@ -482,11 +490,15 @@ void set_cell_formula(int row, int col, const char *formula)
         {
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return;
         }
         if (ref_row >= rows || ref_col >= cols)
         {
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
@@ -582,9 +594,11 @@ int evaluate_formula(int row, int col)
     }
 
     char formula_copy[25];
+    char formula_copy[25];
     strncpy(formula_copy, grid[row][col]->formula, sizeof(formula_copy) - 1);
     formula_copy[sizeof(formula_copy) - 1] = '\0'; // Ensure null-termination
 
+    char function[6], range[14];
     char function[6], range[14];
 
     if ((!(strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')) && sscanf(formula_copy, "%[^()](%[^)])", function, range) == 2)
@@ -633,6 +647,7 @@ int evaluate_formula(int row, int col)
     else if (strncmp(formula_copy, "SLEEP(", 6) == 0 && formula_copy[strlen(formula_copy) - 1] == ')')
     {
         char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
+        char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
         strncpy(sleep_param, formula_copy + 6, strlen(formula_copy) - 7);
         sleep_param[strlen(formula_copy) - 7] = '\0'; // Null-terminate the extracted value
         int ref_row, ref_col;
@@ -640,11 +655,15 @@ int evaluate_formula(int row, int col)
         {
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
             return 0;
         }
         if (ref_row >= rows || ref_col >= cols)
         {
+            // end_time = clock();
+            // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             // end_time = clock();
             // sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
             invalid = 1;
@@ -763,7 +782,9 @@ int evaluate_formula(int row, int col)
 void handle_command(const char *command)
 {
     char cell_ref[10],value_or_formula[25];
+    char cell_ref[10],value_or_formula[25];
     int row, col;
+    char operation[10], range[14], function[6];
     char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
     {
@@ -884,6 +905,7 @@ void handle_command(const char *command)
     else if (strchr(command, '=') != NULL)
     {
         // value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
+        // value_or_formula = (char*) malloc((strlen(command) + 1) * sizeof(char)); // Buffer to hold the value or formula
         if (sscanf(command, "%[^=]=%s", cell_ref, value_or_formula) == 2)
         {
             int row, col;
@@ -903,6 +925,7 @@ void handle_command(const char *command)
             }
             if (strncmp(value_or_formula, "SLEEP(", 6) == 0 && value_or_formula[strlen(value_or_formula) - 1] == ')')
             {
+                char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
                 char sleep_param[7]; // Buffer to hold the parameter inside SLEEP()
                 strncpy(sleep_param, value_or_formula + 6, strlen(value_or_formula) - 7);
                 sleep_param[strlen(value_or_formula) - 7] = '\0';     // Null-terminate the extracted value
@@ -1091,6 +1114,7 @@ void free_grid()
 
 int parse_range(const char *range, int *start_row, int *start_col, int *end_row, int *end_col)
 {
+    char cell1[7], cell2[7];
     char cell1[7], cell2[7];
 
     // Split the range into two cell references (e.g., "A1:D10" → "A1" and "D10")
