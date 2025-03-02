@@ -57,7 +57,7 @@ void dequeue(ArrayQueue *queue, int *row, int *col)
 {
     if (is_empty(queue))
     {
-        printf("Queue is empty!\n");
+        // printf("Queue is empty!\n"); //DEBUG STATEMENT
         exit(EXIT_FAILURE);
     }
 
