@@ -327,11 +327,7 @@ int main(int argc, char *argv[])
         printf("Invalid grid size. Rows must be 1-%d and columns 1-%d.\n", MAX_ROWS, MAX_COLS);
         return 1;
     }
-    start_time = clock();
     initialize_grid();
-    end_time = clock();
-    sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
-
     char command[100]; // Max command length can be around 25-30 characters
     while (1)
     {
