@@ -39,16 +39,15 @@ typedef struct SetNode
 
 // ---------------------------- Cell Structure ----------------------------
 
-typedef struct {
+typedef struct
+{
     int value;
-    char formula[100];
-    int is_formula;
-    int **adj_list;     // Dependent cells (who depends on me)
+    char* formula;
+    bool is_formula;
     int adj_count;
-    int is_error;
-    int **rev_adj_list; // Parent cells (who I depend on)
-    int rev_adj_count;
-    int in_degree;      // Needed for Topological Sort
+    bool is_error;
+    SetNode *adj_set;  // Replaces adj_list
+    int in_degree; // Needed for Topological Sort
 } Cell;
 
 // ---------------------------- Global Variables ----------------------------
