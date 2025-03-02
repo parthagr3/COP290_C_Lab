@@ -12,10 +12,13 @@ bool invalid_range = false;
 bool cycle_detected = false;
 bool err = false;
 float sleep_time = 0;
-
+float var1=0;
+int sum1=0;
 clock_t start_time;
 clock_t end_time;
 
 Cell ***grid = NULL;  // 2D array of pointers (rows and cells)
+Cell *allocated_nodes = NULL;
+
 int rows = 0, cols = 0;  // Grid dimensions
 int view_row = 0, view_col = 0;  // Current visible window

@@ -44,7 +44,9 @@ typedef struct
     SetNode *adj_set;  // Replaces adj_list
     char* formula;
     int value;
-    int in_degree; // Needed for Topological Sort
+    int in_degree;
+    int sum; // Needed for Topological Sort
+    float var;
     int adj_count;
     bool is_formula;
     bool is_error;
@@ -62,11 +64,13 @@ extern bool invalid_range;
 extern bool cycle_detected;
 extern float sleep_time;
 extern bool err;
-
+extern int sum1;
+extern float var1;
 extern clock_t start_time;
 extern clock_t end_time;
 
 extern Cell ***grid;  // 2D array of pointers (rows and cells)
+extern Cell *allocated_nodes;
 extern int rows, cols;  // Grid dimensions
 extern int view_row, view_col;  // Current visible window
 

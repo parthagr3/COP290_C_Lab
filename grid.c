@@ -4,7 +4,7 @@ void initialize_grid()
 {
     // Allocate memory for row pointers
     grid = (Cell ***)malloc(rows * sizeof(Cell **));
-
+    allocated_nodes=(Cell *)malloc(rows * cols * sizeof(Cell));
     if (!grid)
     {
         printf("Memory allocation failed for grid rows. Exiting.\n");
@@ -24,7 +24,8 @@ void initialize_grid()
         // Allocate memory for each cell in the row
         for (int j = 0; j < cols; j++)
         {
-            grid[i][j] = (Cell *)malloc(sizeof(Cell));
+            // grid[i][j] = (Cell *)malloc(sizeof(Cell));
+            grid[i][j]=&allocated_nodes[i*cols+j];
             if (!grid[i][j])
             {
                 printf("Memory allocation failed for cell (%d, %d). Exiting.\n", i, j);
@@ -34,6 +35,9 @@ void initialize_grid()
             // Initialize cell values
             grid[i][j]->value = 0;
             grid[i][j]->formula = NULL; // Empty formula
+            grid[i][j]->sum=0;
+            grid[i][j]->var=0.0;
+
             grid[i][j]->is_formula = false;
             grid[i][j]->adj_count = 0;
             grid[i][j]->is_error = false;
@@ -98,17 +102,17 @@ void free_grid()
 {
     for (int i = 0; i < rows; i++)
     {
-        if (grid[i] != NULL)
-        {
-            for (int j = 0; j < cols; j++)
-            {
-                if (grid[i][j] != NULL)
-                {
-                    free(grid[i][j]);
-                }
-            }
-            free(grid[i]);
+        // if (grid[i] != NULL)
+        // {
+        //     for (int j = 0; j < cols; j++)
+        //     {
+        //         if (grid[i][j] != NULL)
+        //         {
+        //             free(grid[i][j]);
+        //         }
+        //     }
+        free(grid[i]);
         }
-    }
+    free(allocated_nodes);
     free(grid);
 }
