@@ -123,12 +123,12 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
     Cell *from_cell = grid[from_row][from_col];
 
-    if (!find(from_cell->adj_set, to_row, to_col))  // Avoid duplicates
-    {
-        from_cell->adj_set = insert_into_set(from_cell->adj_set, to_row, to_col);
-        from_cell->adj_count++;
+    // if (!find(from_cell->adj_set, to_row, to_col))  // Avoid duplicates
+    
+    from_cell->adj_set = insert_into_set(from_cell->adj_set, to_row, to_col);
+    from_cell->adj_count++;
         // printf("DEBUG: Added Edge from (%d,%d) to (%d,%d)\n",from_row+1,from_col+1,to_row+1,to_col+1);
-    }
+    
     
 }
 
