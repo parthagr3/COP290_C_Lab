@@ -35,8 +35,7 @@ void initialize_grid()
             // Initialize cell values
             grid[i][j]->value = 0;
             grid[i][j]->formula = NULL; // Empty formula
-            grid[i][j]->sum = 0;
-            grid[i][j]->var = 0.0;
+            
 
             grid[i][j]->is_formula = false;
             grid[i][j]->adj_count = 0;

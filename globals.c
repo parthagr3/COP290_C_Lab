@@ -13,8 +13,7 @@ bool invalid_range = false;
 bool cycle_detected = false;
 bool err = false;
 float sleep_time = 0;
-float var1=0;
-int sum1=0;
+
 clock_t start_time;
 clock_t end_time;
 

@@ -1,6 +1,6 @@
 # Compiler and flags
 CC=gcc
-CFLAGS=-Wall -Wextra -O3 
+CFLAGS= -O3 
 
 # Source files (excluding hello.c for main build)
 SRC_MAIN=main.c globals.c grid.c formulas.c dependency.c parse.c queue.c bfs_and_toposort.c range.c set.c

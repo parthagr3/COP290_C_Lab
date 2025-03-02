@@ -45,8 +45,7 @@ typedef struct
     char* formula;
     int value;
     int in_degree;
-    int sum; // Needed for Topological Sort
-    float var;
+    
     int adj_count;
     bool is_formula;
     bool is_error;
