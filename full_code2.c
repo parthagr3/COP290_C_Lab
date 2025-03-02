@@ -537,6 +537,8 @@ void set_cell_value(int row, int col, int value)
         remove_old_dependencies(row, col);
         grid[row][col]->is_formula = false;
     }
+    if (grid[row][col]!=NULL){
+        free(grid[row][col]->formula);}
     grid[row][col]->formula=NULL;
     // Assign the new value
     grid[row][col]->value = value;
@@ -553,7 +555,7 @@ void set_cell_value(int row, int col, int value)
     // Trigger recalculation for dependent cells
 }
 
-void parse_cell_formula(int row,int col,const char *formula){
+void adding_removing_edge(int row,int col,const char *formula){
      // Step 2: Handle range queries (MIN, MAX, SUM, AVG)
     char function[6], range[14];
     if ((!(strncmp(formula, "SLEEP(", 6) == 0 && formula[strlen(formula) - 1] == ')')) &&
@@ -664,28 +666,30 @@ void set_cell_formula(int row, int col, const char *formula)
     char old_formula[strlen(grid[row][col]->formula) + 1];
 
     strcpy(old_formula, grid[row][col]->formula);
-    old_formula[sizeof(old_formula) - 1] = '\0';}
+    old_formula[sizeof(old_formula) - 1] = '\0';
+}
 
     
     bool old_is_formula = grid[row][col]->is_formula;
-    parse_cell_formula(row,col,formula);    
+    adding_removing_edge(row,col,formula);    
     grid[row][col]->is_formula = true;
-
-    // Step 3: Identify affected subgraph using BFS
-    // printf("in\n");
-    // clock_t start_time = clock();
-    // // bfs(row, col);
-    // clock_t end_time = clock();
-    // printf("time taken for bfs %f\n", (float)(end_time - start_time) / CLOCKS_PER_SEC); // DEBUG STATEMENT
-
+    if (grid[row][col]->formula==NULL){
+        grid[row][col]->formula = (char *)malloc(25*sizeof(char));}
+    strcpy(grid[row][col]->formula, formula);
     // Step 4: Detect cycles in the affected subgraph using BFS cycle check
     if (bfs_cycle_check(row, col))
     {
         cycle_detected = 1;
         // Revert dependencies if a cycle is found
 
-        parse_cell_formula(row,col,old_formula);
+        adding_removing_edge(row,col,old_formula);
+
         grid[row][col]->is_formula = old_is_formula;
+        free(grid[row][col]->formula);
+        if (old_formula[0]=='\0'){grid[row][col]->formula=NULL;}
+        else{
+        grid[row][col]->formula = (char *)malloc(25*sizeof(char));
+        strcpy(grid[row][col]->formula, old_formula);  }
 
         return;
     }
@@ -693,11 +697,10 @@ void set_cell_formula(int row, int col, const char *formula)
     // Step 5: Store new formula only after confirming no cycle
     // printf("formula is %s\n",formula);
     // printf("%ld\n",strlen(formula));
-    grid[row][col]->formula = (char *)malloc((strlen(formula) + 1)*sizeof(char));
+    if (grid[row][col]->formula==NULL){
+    grid[row][col]->formula = (char *)malloc(25*sizeof(char));}
     strcpy(grid[row][col]->formula, formula);
-    // grid[row][col]->formula[sizeof(grid[row][col]->formula) - 1] = '\0';
-    // printf("%ld\n",strlen(grid[row][col]->formula));
-    // printf("%s\n",grid[row][col]->formula);
+
     grid[row][col]->is_formula = true;
 
     // Step 6: Evaluate the formula and check for "ERR"
@@ -1814,6 +1817,7 @@ void remove_old_dependencies(int row, int col)
             {
                 if (grid[i][j])
                 {
+                    printf("DEBUG: Removing edge [%d, %d] → [%d, %d]\n", i + 1, j + 1, row + 1, col + 1);
                     grid[i][j]->adj_set = remove_node(grid[i][j]->adj_set, row, col);
                     grid[i][j]->adj_count--;
                 }
@@ -1836,6 +1840,7 @@ void remove_old_dependencies(int row, int col)
 
         if (grid[ref_row][ref_col])
         {
+            printf("DEBUG: Removing edge [%d, %d] → [%d, %d] (SLEEP case)\n", ref_row + 1, ref_col + 1, row + 1, col + 1);
             grid[ref_row][ref_col]->adj_set = remove_node(grid[ref_row][ref_col]->adj_set, row, col);
             grid[ref_row][ref_col]->adj_count--;
         }
@@ -1849,11 +1854,12 @@ void remove_old_dependencies(int row, int col)
             int parent_row, parent_col;
             if (parse_cell_reference(token, &parent_row, &parent_col))
             {
-                
-                
-                grid[parent_row][parent_col]->adj_set = remove_node(grid[parent_row][parent_col]->adj_set, row, col);
-                grid[parent_row][parent_col]->adj_count--;
-                
+                if (grid[parent_row][parent_col])
+                {
+                    printf("DEBUG: Removing edge [%d, %d] → [%d, %d]\n", parent_row + 1, parent_col + 1, row + 1, col + 1);
+                    grid[parent_row][parent_col]->adj_set = remove_node(grid[parent_row][parent_col]->adj_set, row, col);
+                    grid[parent_row][parent_col]->adj_count--;
+                }
             }
             token = strtok(NULL, "+-*/");
         }
@@ -1864,6 +1870,7 @@ void remove_old_dependencies(int row, int col)
 }
 
 
+
 void add_dependency(int from_row, int from_col, int to_row, int to_col)
 {
     Cell *from_cell = grid[from_row][from_col];
@@ -1872,7 +1879,7 @@ void add_dependency(int from_row, int from_col, int to_row, int to_col)
     {
         from_cell->adj_set = insert_into_set(from_cell->adj_set, to_row, to_col);
         from_cell->adj_count++;
-        // printf("DEBUG: Added Edge");
+        printf("DEBUG: Added Edge from (%d,%d) to (%d,%d)\n",from_row+1,from_col+1,to_row+1,to_col+1);
     }
     
 }
