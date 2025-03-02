@@ -598,12 +598,18 @@ void set_cell_formula(int row, int col, const char *formula)
     // printf("in set cell formula\n"); // DEBUG STATEMENT
     // printf("%s\n",formula); // DEBUG STATEMENT
     // Step 1: Store old formula before modifying it
-    char old_formula[1];
+    char *old_formula;
+    printf("formula in %d,%d before cycle is %s\n",row+1,col+1,grid[row][col]->formula);
+    if (grid[row][col]->formula!=NULL){
+    
+    old_formula=(char*)malloc(25*sizeof(char));
+
+    strcpy(old_formula, grid[row][col]->formula);
+    
+}
+    else{
+        old_formula=(char*)malloc(sizeof(char));
     old_formula[0]='\0';
-    if (grid[row][col]->formula!=NULL)
-    {
-        char old_formula[strlen(grid[row][col]->formula) + 1];
-        strcpy(old_formula, grid[row][col]->formula);
     }
     bool old_is_formula = grid[row][col]->is_formula;
 
@@ -635,6 +641,7 @@ void set_cell_formula(int row, int col, const char *formula)
             grid[row][col]->formula = (char *)malloc(25*sizeof(char));
             strcpy(grid[row][col]->formula, old_formula);  // updated old formula again
         }
+        free(old_formula);
         return;
     }
 
@@ -644,12 +651,13 @@ void set_cell_formula(int row, int col, const char *formula)
     {
         printf("DEBUG: Marking [%d, %d] as ERR due to evaluation failure.\n", row + 1, col + 1); // DEBUG STATEMENT
     }
-
+    
     // Step 6: Trigger recalculation if the formula has dependencies
     if (grid[row][col]->adj_count > 0)
     {
         recalculate_with_toposort(row, col);
     }
+    free(old_formula);
 }
 
 int evaluate_formula(int row, int col)
