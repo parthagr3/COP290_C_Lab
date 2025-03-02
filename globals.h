@@ -58,6 +58,7 @@ extern int REF_ROW;
 extern int REF_COL;
 extern int flag;
 extern int prev_flag;
+
 extern bool invalid;
 extern bool unrecognise;
 extern bool invalid_range;

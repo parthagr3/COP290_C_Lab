@@ -5,7 +5,7 @@
 
 void handle_command(const char *command)
 {
-    char cell_ref[10],value_or_formula[25];
+    char cell_ref[10], value_or_formula[25];
     int row, col;
     // char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
@@ -16,7 +16,7 @@ void handle_command(const char *command)
     else if (strcmp(command, "enable_output") == 0)
     {
         flag = 0;
-        prev_flag = 1;
+        prev_flag = 0;
         return;
     }
     else if (strcmp(command, "w") == 0)
@@ -24,10 +24,15 @@ void handle_command(const char *command)
         if (view_row > 0)
         {
             view_row -= VISIBLE_ROWS;
+            if (view_row <= 0)
+            {
+                view_row = 0;
+            }
         }
         else
         {
             printf("(Already at the top)\n");
+            
         }
         return;
     }
@@ -36,10 +41,15 @@ void handle_command(const char *command)
         if (view_row + VISIBLE_ROWS < rows)
         {
             view_row += VISIBLE_ROWS;
+            if (view_row + VISIBLE_ROWS >= rows)
+            {
+                view_row = rows - 10;
+            }
         }
         else
         {
             printf("(Already at the bottom)\n");
+            
         }
         return;
     }
@@ -48,10 +58,15 @@ void handle_command(const char *command)
         if (view_col > 0)
         {
             view_col -= VISIBLE_COLS;
+            if (view_col <= 0)
+            {
+                view_col = 0;
+            }
         }
         else
         {
             printf("(Already at the leftmost column)\n");
+           
         }
         return;
     }
@@ -60,15 +75,21 @@ void handle_command(const char *command)
         if (view_col + VISIBLE_COLS < cols)
         {
             view_col += VISIBLE_COLS;
+            if (view_col + VISIBLE_COLS >= cols)
+            {
+                view_col = cols - 10;
+            }
         }
         else
         {
             printf("(Already at the rightmost column)\n");
+            
         }
         return;
     }
     else if (strncmp(command, "scroll_to ", 10) == 0)
     {
+       
         if (sscanf(command + 10, "%s", cell_ref) == 1)
         {
             if (!parse_cell_reference(cell_ref, &row, &col))
@@ -82,7 +103,9 @@ void handle_command(const char *command)
                 return;
             }
             view_row = row;
+            
             view_col = col;
+            
         }
         else
         {
@@ -92,9 +115,10 @@ void handle_command(const char *command)
     }
     else if (strchr(command, '=') != NULL)
     {
-        char* equal_pos = strchr(command, '='); // Pointer to the position of '='
-        char* formula = equal_pos + 1;          // Pointer to the formula part
-        if(strlen(formula)>=21){
+        char *equal_pos = strchr(command, '='); // Pointer to the position of '='
+        char *formula = equal_pos + 1;          // Pointer to the formula part
+        if (strlen(formula) >= 21)
+        {
             invalid = true;
             return;
         }
@@ -213,9 +237,9 @@ int main(int argc, char *argv[])
         printf("Invalid grid size. Rows must be 1-%d and columns 1-%d.\n", MAX_ROWS, MAX_COLS);
         return 1;
     }
-    start_time=clock();
+    start_time = clock();
     initialize_grid();
-    end_time=clock();
+    end_time = clock();
     sleep_time = (float)(end_time - start_time) / CLOCKS_PER_SEC;
 
     char command[100]; // Max command length can be around 25-30 characters
