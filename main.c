@@ -8,7 +8,7 @@ void handle_command(const char *command)
 {
     char cell_ref[10],value_or_formula[25];
     int row, col;
-    char operation[10], range[14], function[6];
+    // char operation[10], range[14], function[6];
     if (strcmp(command, "disable_output") == 0)
     {
         flag = 1;

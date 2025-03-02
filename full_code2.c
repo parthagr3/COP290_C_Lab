@@ -6,7 +6,7 @@
 #include <time.h>
 #include <math.h>
 #include <stdbool.h>
-#define MAX_ROWS 1000
+#define MAX_ROWS 999
 #define MAX_COL_HEADER_LEN 4 // Maximum length for "ZZZ"
 #define MAX_COLS 18278
 #define VISIBLE_ROWS 10

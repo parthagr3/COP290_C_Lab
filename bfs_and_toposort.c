@@ -224,7 +224,7 @@ void recalculate_with_toposort(int start_row, int start_col)
     ArrayQueue *queue = create_queue();
     enqueue(queue, start_row, start_col);
 
-    bool has_error = false;
+    // bool has_error = false;
 
     // Step 3: Process the queue in topological order
     while (!is_empty(queue))
@@ -299,7 +299,7 @@ void recalculate_with_toposort(int start_row, int start_col)
         }
         else
         {
-            printf("No adj_set for [%d, %d]\n", row, col); 
+            // printf("No adj_set for [%d, %d]\n", row, col); 
         }
     }
 

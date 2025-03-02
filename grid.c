@@ -44,7 +44,6 @@ void initialize_grid()
 
 void get_column_label(int col, char *label)
 {
-    int index = 0;
     col++; // Convert zero-based index to 1-based (Excel-style)
     char temp[MAX_COL_HEADER_LEN + 1];
     int temp_index = 0;
@@ -97,11 +96,11 @@ void display_grid()
 
 void free_grid()
 {
-    for (int i = 0; i <= rows; i++)
+    for (int i = 0; i < rows; i++)
     {
         if (grid[i] != NULL)
         {
-            for (int j = 0; j <= cols; j++)
+            for (int j = 0; j < cols; j++)
             {
                 if (grid[i][j] != NULL)
                 {

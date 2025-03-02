@@ -148,7 +148,6 @@ void update_dependencies(int row, int col, const char *formula)
     }
     
     // Step 2: Parse new formula and add new dependencies
-    char ref[10];
     int ref_row, ref_col;
 
     // Make a writable copy of formula

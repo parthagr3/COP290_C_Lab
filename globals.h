@@ -2,7 +2,7 @@
 
 #ifndef GLOBALS_H
 #define GLOBALS_H
-#define MAX_ROWS 1000
+#define MAX_ROWS 999
 #define MAX_COL_HEADER_LEN 4 // Maximum length for "ZZZ"
 #define MAX_COLS 18278
 #define VISIBLE_ROWS 10
@@ -32,22 +32,22 @@ typedef struct {
 // Define a node for the AVL tree-based set
 typedef struct SetNode
 {
+    struct SetNode *left, *right;
     int row, col;
     int height;
-    struct SetNode *left, *right;
 } SetNode;
 
 // ---------------------------- Cell Structure ----------------------------
 
 typedef struct
 {
-    int value;
-    char* formula;
-    bool is_formula;
-    int adj_count;
-    bool is_error;
     SetNode *adj_set;  // Replaces adj_list
+    char* formula;
+    int value;
     int in_degree; // Needed for Topological Sort
+    int adj_count;
+    bool is_formula;
+    bool is_error;
 } Cell;
 
 // ---------------------------- Global Variables ----------------------------
