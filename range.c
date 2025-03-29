@@ -115,7 +115,7 @@ int avg_range(const char *range)
 
     if(compute_range_values(start_row, start_col, end_row, end_col, &min_value, &max_value, &sum, &count))
     {
-        return (int)(round((count > 0) ? ((double)sum / count) : 0.0));
+        return (int)((count > 0) ? ((double)sum / count) : 0.0);
     }
     else
     {

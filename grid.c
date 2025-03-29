@@ -78,7 +78,7 @@ void display_grid()
     for (int i = view_row; i < view_row + VISIBLE_ROWS && i < rows; i++)
     {
         printf("%3d", i + 1); // Row numbers
-
+        printf(" ");
         for (int j = view_col; j < view_col + VISIBLE_COLS && j < cols; j++)
         {
             if (grid[i][j]->is_error)
